@@ -30,6 +30,16 @@ QString HpWmiFan::find(const Paths &paths)
     return QString();
 }
 
+QString HpWmiFan::findTemp(const Paths &paths)
+{
+    const QDir d(paths.sys(u"/class/hwmon"_s));
+    for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QString n = readText(d.filePath(e) + u"/name"_s);
+        if (n == u"coretemp"_s || n == u"k10temp"_s) return d.filePath(e) + u"/temp1_input"_s;
+    }
+    return QString();
+}
+
 int HpWmiFan::pwmOf(int percent)
 {
     return std::clamp(int(std::lround(percent * 2.55)), int(FloorPwm), 255);
@@ -40,11 +50,7 @@ HpWmiFan::HpWmiFan(const PluginHost &host, QObject *parent) : FanPlugin(parent),
     m_dir = find(m_paths);
     const QString b = board(m_paths);
     m_config = b.isEmpty() ? u"HP"_s : u"HP "_s + b;
-    const QDir d(m_paths.sys(u"/class/hwmon"_s));
-    for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QString n = readText(d.filePath(e) + u"/name"_s);
-        if (n == u"coretemp"_s || n == u"k10temp"_s) { m_tempFile = d.filePath(e) + u"/temp1_input"_s; break; }
-    }
+    m_tempFile = findTemp(m_paths);
     m_fans = { Fan{ u"CPU Fan"_s }, Fan{ u"GPU Fan"_s } };
     m_timer.setInterval(5000);
     connect(&m_timer, &QTimer::timeout, this, &HpWmiFan::poll);
@@ -93,6 +99,11 @@ bool HpWmiFan::nbfcRuns() const
 void HpWmiFan::poll()
 {
     ++m_seq;
+    // The driver or the sensor loaded again (a module update) can come back as another hwmon<n>: looked up again
+    bool moved = false;
+    if (!QFileInfo::exists(m_dir + u"/pwm1_enable"_s))
+        if (const QString d = find(m_paths); !d.isEmpty() && d != m_dir) { m_dir = d; moved = true; }
+    if (m_tempFile.isEmpty() || !QFileInfo::exists(m_tempFile)) m_tempFile = findTemp(m_paths);
     const bool nbfc = nbfcRuns();
     const bool writable = canWriteFiles();
     const bool up = !m_dir.isEmpty() && QFileInfo::exists(m_dir + u"/pwm1_enable"_s);
@@ -111,7 +122,7 @@ void HpWmiFan::poll()
         f.autoControl = m_mode == 2 || (m_pct[i] < 0 && m_pct[1 - i] >= 0);
         f.target = f.autoControl ? f.current : m_pct[i];
     }
-    const bool changedNow = nbfc != m_nbfc || writable != m_writable || up != m_up;
+    const bool changedNow = moved || nbfc != m_nbfc || writable != m_writable || up != m_up;
     m_nbfc = nbfc;
     m_writable = writable;
     m_up = up;
@@ -142,13 +153,16 @@ bool HpWmiFan::put(const QString &file, int value, QString *error)
 
 QString HpWmiFan::apply()
 {
-    if (const QString b = blockedReason(); !b.isEmpty()) return b;
     QString error;
     if (m_pct[0] < 0 && m_pct[1] < 0) {
+        // Back to the firmware only needs the permission, NBFC or not: it never leaves a fan slower than the
+        // firmware would, and a fan left in manual mode would keep the driver repeating our speed next to NBFC
+        if (m_dir.isEmpty() || !m_writable) return blockedReason();
         if (!put(u"pwm1_enable"_s, 2, &error)) return error;
         m_mode = 2;
         return QString();
     }
+    if (const QString b = blockedReason(); !b.isEmpty()) return b;
     if (m_mode != 1) {
         if (!put(u"pwm1_enable"_s, 1, &error)) return error;
         m_mode = 1;

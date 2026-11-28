@@ -34,6 +34,7 @@ public:
 
     // The driver's hwmon folder with both fans; "" if there is none
     static QString find(const Paths &paths);
+    static QString findTemp(const Paths &paths);   // coretemp / k10temp temp1_input, "" if none
     static int pwmOf(int percent);        // the speed a percentage is written as, floor included
 
     explicit HpWmiFan(const PluginHost &host, QObject *parent = nullptr);
