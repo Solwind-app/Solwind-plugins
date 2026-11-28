@@ -49,6 +49,14 @@ public:
     // (NBFC keeps a fixed speed it was given until it is told otherwise, also when solwindd is gone)
     QStringList handBackCommand() const override { return { QStringLiteral("nbfc"), QStringLiteral("set"), QStringLiteral("-a") }; }
     void willRestoreFixedSpeeds(std::function<void(bool)> done) override;
+    QString driverName() const override { return QStringLiteral("NBFC"); }
+    QString manualHandBack() const override { return m_host.t(QStringLiteral("Run `nbfc set -a` or open Solwind.")); }
+    QString restartHint() const override { return m_host.t(QStringLiteral("Restart it from Solwind or with `sudo nbfc start`.")); }
+    // (NBFC keeps the speeds in /var/lib/nbfc/state.json and sets them again when it starts)
+    QString fixedSpeedsHint() const override
+    {
+        return m_host.t(QStringLiteral("NBFC is stopped and has saved fixed fan speeds; it sets them again when it starts. After starting it, run `nbfc set -a` or open Solwind."));
+    }
 
     QString blockedReason(bool withHolding = true) const override;
 
