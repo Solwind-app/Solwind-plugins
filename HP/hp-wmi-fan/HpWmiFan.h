@@ -34,7 +34,6 @@ public:
 
     // The driver's hwmon folder with both fans; "" if there is none
     static QString find(const Paths &paths);
-    static QString findTemp(const Paths &paths);   // coretemp / k10temp temp1_input, "" if none
     static int pwmOf(int percent);        // the speed a percentage is written as, floor included
 
     explicit HpWmiFan(const PluginHost &host, QObject *parent = nullptr);
@@ -66,8 +65,6 @@ public:
 
 private:
     void poll();
-    bool nbfcRuns() const;
-    bool canWriteFiles() const;
     QString apply();                       // writes m_pct to the driver; "" or what went wrong
     bool put(const QString &file, int value, QString *error);
     int readInt(const QString &path) const;

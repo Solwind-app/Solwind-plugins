@@ -63,7 +63,6 @@ public:
 
 private:
     void poll();
-    bool nbfcRuns() const;
     bool canWriteFiles() const;
     void readFactory();
     QString apply();

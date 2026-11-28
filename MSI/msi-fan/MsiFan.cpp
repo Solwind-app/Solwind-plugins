@@ -2,8 +2,8 @@
 // /sys here; speeds are kept to FloorPwm..255. No embedded controller access, no fan_mode.
 #include "MsiFan.h"
 
-#include <QDir>
-#include <QFile>
+#include "plugins/Sysfs.h"
+
 #include <QFileInfo>
 
 #include <algorithm>
@@ -12,11 +12,6 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-QString readText(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(256)).trimmed() : QString();
-}
 QString pointFile(const QString &dir, int fan, int point)
 {
     return dir + u"/pwm%1_auto_point%2_pwm"_s.arg(fan + 1).arg(point);
@@ -27,14 +22,8 @@ QString enableFile(const QString &dir, int fan) { return dir + u"/pwm%1_enable"_
 MsiFan::Found MsiFan::find(const Paths &paths)
 {
     Found out;
-    const QDir d(paths.sys(u"/class/hwmon"_s));
-    for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QString h = d.filePath(e);
-        if (readText(h + u"/name"_s) != u"msi_wmi_platform"_s) continue;
-        if (QFileInfo::exists(enableFile(h, 0)) && QFileInfo::exists(enableFile(h, 1))
-            && QFileInfo::exists(pointFile(h, 0, 1)) && QFileInfo::exists(pointFile(h, 1, 1)))
-            out.curves = h;
-    }
+    out.curves = sysfs::findHwmon(paths, u"msi_wmi_platform"_s, { u"pwm1_enable"_s, u"pwm2_enable"_s,
+                                                                   u"pwm1_auto_point1_pwm"_s, u"pwm2_auto_point1_pwm"_s });
     const QString ec = paths.sys(u"/devices/platform/msi-ec"_s);
     if (QFileInfo::exists(ec + u"/cooler_boost"_s)) out.ec = ec;
     return out;
@@ -48,29 +37,23 @@ int MsiFan::pwmOf(int percent)
 MsiFan::MsiFan(const PluginHost &host, QObject *parent) : FanPlugin(parent), m_host(host), m_paths(host.paths())
 {
     m_found = find(m_paths);
-    const QString b = readText(m_paths.sys(u"/class/dmi/id/board_name"_s));
+    const QString b = sysfs::dmi(m_paths, u"board_name"_s);
     m_config = b.isEmpty() ? u"MSI"_s : u"MSI "_s + b;
     if (m_found.curves.isEmpty()) m_config += u" (msi-ec)"_s;
     if (!m_found.curves.isEmpty())
         while (m_points < 16 && QFileInfo::exists(pointFile(m_found.curves, 0, m_points + 1))
                && QFileInfo::exists(pointFile(m_found.curves, 1, m_points + 1))) ++m_points;
-    if (m_found.ec.isEmpty()) {
-        const QDir d(m_paths.sys(u"/class/hwmon"_s));
-        for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-            const QString n = readText(d.filePath(e) + u"/name"_s);
-            if (n == u"coretemp"_s || n == u"k10temp"_s) { m_tempFile = d.filePath(e) + u"/temp1_input"_s; break; }
-        }
-    }
+    if (m_found.ec.isEmpty()) m_tempFile = sysfs::cpuTempFile(m_paths);
     // Left by a solwindd that died without its hand-back: nothing watches these fans now. Here and not in start(): the
     // factory curves belong in the hand-back command, which is recorded before start() (the driver of a kernel that
     // restores them does it now; otherwise what's left of our curve is read, as nothing else tells the factory's).
-    m_nbfc = nbfcRuns();
+    m_nbfc = sysfs::nbfcRuns(m_paths);
     m_writable = canWriteFiles();
     if (m_writable && !m_nbfc && !m_found.curves.isEmpty() && readInt(enableFile(m_found.curves, 0)) == 1) {
         QString error;
         for (int fan = 0; fan < 2; ++fan) put(enableFile(m_found.curves, fan), "2", &error);
     }
-    if (readInt(enableFile(m_found.curves, 0)) != 1) readFactory();
+    if (!m_found.curves.isEmpty() && readInt(enableFile(m_found.curves, 0)) != 1) readFactory();
     m_fans = { Fan{ u"CPU Fan"_s }, Fan{ u"GPU Fan"_s } };
     m_timer.setInterval(5000);
     connect(&m_timer, &QTimer::timeout, this, &MsiFan::poll);
@@ -114,23 +97,12 @@ void MsiFan::setFast(bool fast)
     if (m_timer.interval() != ms) m_timer.setInterval(ms);
 }
 
-int MsiFan::readInt(const QString &path) const
-{
-    bool ok = false;
-    const int v = readText(path).toInt(&ok);
-    return ok ? v : -1;
-}
-
-bool MsiFan::nbfcRuns() const
-{
-    const QString pid = readText(m_paths.nbfc(u"/run/nbfc_service.pid"_s));
-    return !pid.isEmpty() && QFileInfo::exists(u"/proc/"_s + pid);
-}
+int MsiFan::readInt(const QString &path) const { return int(sysfs::readInt(path).value_or(-1)); }
 
 void MsiFan::poll()
 {
     ++m_seq;
-    const bool nbfc = nbfcRuns(), writable = canWriteFiles();
+    const bool nbfc = sysfs::nbfcRuns(m_paths), writable = canWriteFiles();
     const bool curves = !m_found.curves.isEmpty();
     if (const int v = curves ? readInt(enableFile(m_found.curves, 0)) : 2; v > 0) m_mode = v;
     if (m_mode != 1) m_written = { -1, -1 };   // (something else turned the curves off: they may not be ours any more)
@@ -171,16 +143,7 @@ QString MsiFan::blockedReason(bool withHolding) const
     return QString();
 }
 
-bool MsiFan::put(const QString &path, const QByteArray &value, QString *error)
-{
-    QFile f(path);
-    if (f.open(QIODevice::WriteOnly) && f.write(value) > 0) {
-        f.close();
-        if (f.error() == QFile::NoError) return true;
-    }
-    *error = f.errorString();
-    return false;
-}
+bool MsiFan::put(const QString &path, const QByteArray &value, QString *error) { return sysfs::write(path, value, error); }
 
 // A fan's curve: every point at a speed, or the factory's
 bool MsiFan::writeCurve(int fan, int pwm, QString *error)

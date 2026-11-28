@@ -1,7 +1,7 @@
 #include "HpWmiFan.h"
 
-#include <QDir>
-#include <QFile>
+#include "plugins/Sysfs.h"
+
 #include <QFileInfo>
 
 #include <algorithm>
@@ -10,35 +10,10 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-QString readText(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(256)).trimmed() : QString();
-}
-QString board(const Paths &paths) { return readText(paths.sys(u"/class/dmi/id/board_name"_s)); }
+const QStringList files{ u"pwm1_enable"_s, u"pwm1"_s, u"pwm2"_s };
 }
 
-QString HpWmiFan::find(const Paths &paths)
-{
-    const QDir d(paths.sys(u"/class/hwmon"_s));
-    for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QString h = d.filePath(e);
-        if (readText(h + u"/name"_s) == u"hp"_s && QFileInfo::exists(h + u"/pwm1_enable"_s)
-            && QFileInfo::exists(h + u"/pwm1"_s) && QFileInfo::exists(h + u"/pwm2"_s))
-            return h;
-    }
-    return QString();
-}
-
-QString HpWmiFan::findTemp(const Paths &paths)
-{
-    const QDir d(paths.sys(u"/class/hwmon"_s));
-    for (const QString &e : d.entryList({ u"hwmon*"_s }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QString n = readText(d.filePath(e) + u"/name"_s);
-        if (n == u"coretemp"_s || n == u"k10temp"_s) return d.filePath(e) + u"/temp1_input"_s;
-    }
-    return QString();
-}
+QString HpWmiFan::find(const Paths &paths) { return sysfs::findHwmon(paths, u"hp"_s, files); }
 
 int HpWmiFan::pwmOf(int percent)
 {
@@ -48,9 +23,9 @@ int HpWmiFan::pwmOf(int percent)
 HpWmiFan::HpWmiFan(const PluginHost &host, QObject *parent) : FanPlugin(parent), m_host(host), m_paths(host.paths())
 {
     m_dir = find(m_paths);
-    const QString b = board(m_paths);
+    const QString b = sysfs::dmi(m_paths, u"board_name"_s);
     m_config = b.isEmpty() ? u"HP"_s : u"HP "_s + b;
-    m_tempFile = findTemp(m_paths);
+    m_tempFile = sysfs::cpuTempFile(m_paths);
     m_fans = { Fan{ u"CPU Fan"_s }, Fan{ u"GPU Fan"_s } };
     m_timer.setInterval(5000);
     connect(&m_timer, &QTimer::timeout, this, &HpWmiFan::poll);
@@ -58,8 +33,8 @@ HpWmiFan::HpWmiFan(const PluginHost &host, QObject *parent) : FanPlugin(parent),
 
 void HpWmiFan::start()
 {
-    m_nbfc = nbfcRuns();
-    m_writable = canWriteFiles();
+    m_nbfc = sysfs::nbfcRuns(m_paths);
+    m_writable = sysfs::allWritable(m_dir, files);
     // Left by a solwindd that died without its hand-back: nothing watches these fans now. (Not max: it only cools more.)
     if (m_writable && !m_nbfc && readInt(m_dir + u"/pwm1_enable"_s) == 1) {
         QString error;
@@ -75,26 +50,7 @@ void HpWmiFan::setFast(bool fast)
     if (m_timer.interval() != ms) m_timer.setInterval(ms);
 }
 
-int HpWmiFan::readInt(const QString &path) const
-{
-    bool ok = false;
-    const int v = readText(path).toInt(&ok);
-    return ok ? v : -1;
-}
-
-bool HpWmiFan::canWriteFiles() const
-{
-    if (m_dir.isEmpty()) return false;
-    for (const char *f : { "/pwm1_enable", "/pwm1", "/pwm2" })
-        if (!QFileInfo(m_dir + QLatin1StringView(f)).isWritable()) return false;
-    return true;
-}
-
-bool HpWmiFan::nbfcRuns() const
-{
-    const QString pid = readText(m_paths.nbfc(u"/run/nbfc_service.pid"_s));
-    return !pid.isEmpty() && QFileInfo::exists(u"/proc/"_s + pid);
-}
+int HpWmiFan::readInt(const QString &path) const { return int(sysfs::readInt(path).value_or(-1)); }
 
 void HpWmiFan::poll()
 {
@@ -103,13 +59,12 @@ void HpWmiFan::poll()
     bool moved = false;
     if (!QFileInfo::exists(m_dir + u"/pwm1_enable"_s))
         if (const QString d = find(m_paths); !d.isEmpty() && d != m_dir) { m_dir = d; moved = true; }
-    if (m_tempFile.isEmpty() || !QFileInfo::exists(m_tempFile)) m_tempFile = findTemp(m_paths);
-    const bool nbfc = nbfcRuns();
-    const bool writable = canWriteFiles();
+    if (m_tempFile.isEmpty() || !QFileInfo::exists(m_tempFile)) m_tempFile = sysfs::cpuTempFile(m_paths);
+    const bool nbfc = sysfs::nbfcRuns(m_paths);
+    const bool writable = sysfs::allWritable(m_dir, files);
     const bool up = !m_dir.isEmpty() && QFileInfo::exists(m_dir + u"/pwm1_enable"_s);
     m_mode = up ? readInt(m_dir + u"/pwm1_enable"_s) : 2;
-    const int t = m_tempFile.isEmpty() ? -1 : readInt(m_tempFile);
-    m_temp = t >= 0 ? t / 1000.0 : std::numeric_limits<double>::quiet_NaN();
+    m_temp = sysfs::readMilliCelsius(m_tempFile);
     QList<Fan> fans = m_fans;
     for (int i = 0; i < fans.size(); ++i) {
         const int pwm = up ? readInt(m_dir + u"/pwm%1"_s.arg(i + 1)) : -1;
@@ -142,13 +97,7 @@ QString HpWmiFan::blockedReason(bool withHolding) const
 
 bool HpWmiFan::put(const QString &file, int value, QString *error)
 {
-    QFile f(m_dir + u'/' + file);
-    if (f.open(QIODevice::WriteOnly) && f.write(QByteArray::number(value)) > 0) {
-        f.close();
-        if (f.error() == QFile::NoError) return true;
-    }
-    *error = f.errorString();
-    return false;
+    return sysfs::write(m_dir + u'/' + file, QByteArray::number(value), error);
 }
 
 QString HpWmiFan::apply()
