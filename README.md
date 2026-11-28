@@ -22,7 +22,12 @@ Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every 
 
 ## Writing one
 
-A plugin is a folder `<Brand>/<name>/`, one per kernel module or driver, with a `CMakeLists.txt` that calls `solwind_plugin()`, a `Plugin.cpp` (the class solwindd loads) and `plugin.json.in` (its id, kind, description). It implements the interfaces of Solwind's SDK (`FanPlugin` or `KeyboardPlugin`, installed with Solwind under `<prefix>/include/solwind`). Plugins only read and write what a kernel driver or a fan service offers; the safety rules (the safety limit, checking that a speed took, handing the fans back) stay in Solwind.
+The whole guide, with the JSON schema, examples, how to try a plugin without touching real fans and how to send one, is [docs/PLUGINS.md](https://github.com/kerimozgurtukenmez/Solwind/blob/main/docs/PLUGINS.md) in the Solwind repository. In short:
+
+- **A JSON plugin** is a folder `<Brand>/<name>/` with one file, `<name>.plugin.json`, that says which driver files hold the fans' speeds or which keyboard light is whose. Nothing to build: Solwind reads it.
+- **A C++ plugin** is a folder `<Brand>/<name>/`, one per kernel module or driver, with a `CMakeLists.txt` that calls `solwind_plugin()`, a `Plugin.cpp` (the class solwindd loads) and `plugin.json.in` (its id, kind, description). It implements the interfaces of Solwind's SDK (`FanPlugin` or `KeyboardPlugin`, installed with Solwind under `<prefix>/include/solwind`).
+
+Plugins only read and write what a kernel driver or a fan service offers; the safety rules (the safety limit, checking that a speed took, handing the fans back) stay in Solwind. Send yours as a pull request here: which laptops, which driver, what you tested. One nobody tested on hardware yet is welcome too, it only reads until someone does.
 
 Build one against an installed Solwind:
 
