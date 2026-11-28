@@ -38,7 +38,8 @@ public:
     explicit MsiFan(const PluginHost &host, QObject *parent = nullptr);
 
     QString id() const override { return QStringLiteral("msi-fan"); }
-    Trust trust() const override { return Trust::WriteTested; }
+    // Not run on MSI hardware yet: it only reads until someone tests it (solwind plugin test MSI/msi-fan)
+    Trust trust() const override { return Trust::Untested; }
     bool canSetSpeeds() const override { return !m_found.curves.isEmpty(); }
     void start() override;
     void setFast(bool fast) override;
