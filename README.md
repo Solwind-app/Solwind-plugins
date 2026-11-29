@@ -12,31 +12,33 @@ Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every 
 | Plugin | For | Tested |
 |---|---|---|
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
-| `HP/hp-wmi-fan` | HP Victus / Omen fans without NBFC, through the hp-wmi driver's `pwm1` and `pwm2`. Works on the boards the driver opens both files on (the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module's list); since Solwind's fan helper it only reads: the JSON `HP/hp-wmi-fan` (in Solwind's `docs/examples`) writes through the helper (`solwind helper install HP/hp-wmi-fan`). NBFC must be stopped and its plugin turned off | Victus 16-r0xxx (8BBD), with the module patched for that board: the stock module doesn't list it |
+| `HP/hp-wmi-fan` | HP Victus / Omen fans through the hp-wmi driver's `pwm1` and `pwm2` (C++). It only reads now: the JSON `HP/hp-wmi-fan` in Solwind's `docs/examples` writes the fans through Solwind's fan helper (`solwind helper install HP/hp-wmi-fan`) | Victus 16-r0xxx (8BBD), with the [module](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) patched for that board |
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (`msiacpi::kbd_backlight`, needs the [msi-ec](https://github.com/BeardOverflow/msi-ec) module; not the official kernel's) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, such as MSI's SteelSeries ones, through [OpenRGB](https://openrgb.org): one color and brightness. Needs OpenRGB installed; starts its server on 127.0.0.1 if it isn't running | no (tested against a fake server only) |
-| `MSI/msi-fan` | MSI fans. With the `msi-wmi-platform` fan curve patches in your kernel (not in the official one yet): Fixed, Curve and profiles. Otherwise with the out-of-tree [msi-ec](https://github.com/BeardOverflow/msi-ec) module (not the one in the official kernel): temperatures, fan speeds, Auto and max fan. Never writes the embedded controller directly. Reads only since Solwind's fan helper: the helper can't describe MSI's curves and `cooler_boost` yet | no |
+| `MSI/msi-fan` | MSI fans through the `msi-wmi-platform` fan curve patches (not in the official kernel) or the out-of-tree [msi-ec](https://github.com/BeardOverflow/msi-ec) module. Never writes the embedded controller. It only reads for now: the fan helper can't describe MSI's curves and `cooler_boost` yet | no |
 | `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx |
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (`hp::kbd_zoned_backlight-*`, same module) | no |
 | `HP/hp-wmi-rgb-zones` | HP four-zone keyboards with older copies of that module (`rgb_zones`) | no |
 
 ## Writing one
 
-The whole guide, with the JSON schema, examples, how to try a plugin without touching real fans and how to send one, is [docs/PLUGINS.md](https://github.com/kerimozgurtukenmez/Solwind/blob/main/docs/PLUGINS.md) in the Solwind repository. In short:
+Most laptops need no C++: if the kernel driver offers the fans as hwmon files or the keyboard light in
+`/sys/class/leds`, a plugin is one JSON file, and `solwind plugin probe` drafts it from your laptop. The guide (which
+kind you need, every field, how to test it safely, how to send it) is
+[docs/PLUGINS.md](https://github.com/kerimozgurtukenmez/Solwind/blob/main/docs/PLUGINS.md) in the Solwind repository.
 
-- **A JSON plugin** is a folder `<Brand>/<name>/` with one file, `<name>.plugin.json`, that says which driver files hold the fans' speeds or which keyboard light is whose. Nothing to build: Solwind reads it.
-- **A C++ plugin** is a folder `<Brand>/<name>/`, one per kernel module or driver, with a `CMakeLists.txt` that calls `solwind_plugin()`, a `Plugin.cpp` (the class solwindd loads) and `plugin.json.in` (its id, kind, description). It implements the interfaces of Solwind's SDK (`FanPlugin` or `KeyboardPlugin`, installed with Solwind under `<prefix>/include/solwind`).
+- **JSON:** `<Brand>/<name>/<name>.plugin.json`, nothing to build.
+- **C++:** `<Brand>/<name>/` with a `CMakeLists.txt` calling `solwind_plugin()`, a `Plugin.cpp` and `plugin.json.in`,
+  against the SDK installed with Solwind (`<prefix>/include/solwind`):
 
-Plugins only read and write what a kernel driver or a fan service offers; the safety rules (the safety limit, checking that a speed took, handing the fans back) stay in Solwind. Send yours as a pull request here: which laptops, which driver, what you tested. One nobody tested on hardware yet is welcome too, it only reads until someone does.
+  ```sh
+  cmake -S HP/hp-wmi-keyboard -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
+  solwind plugin install --source . HP/hp-wmi-keyboard
+  ```
 
-Build one against an installed Solwind:
-
-```sh
-cmake -S HP/hp-wmi-keyboard -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
-solwind plugin install --source . HP/hp-wmi-keyboard     # installs a local copy (not checked against the catalog)
-```
-
-A plugin runs inside solwindd, as your user. Solwind only loads one built for its own SDK, from files nobody else can change.
+Plugins only read and write what a driver or a fan service offers; the safety rules stay in Solwind. Send yours as a
+pull request: which laptops, which driver, what you tested. An untested one is welcome too: it only reads until
+someone tests it.
 
 ## Thanks
 
