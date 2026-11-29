@@ -1,6 +1,6 @@
 # Solwind plugins
 
-The plugins of [Solwind](https://github.com/kerimozgurtukenmez/Solwind): what drives a laptop's fans or keyboard light. Solwind itself comes without any; you install the ones your laptop needs, and only those are downloaded.
+The plugins of [Solwind](https://github.com/Solwind-app/Solwind): what drives a laptop's fans or keyboard light. Solwind itself comes without any; you install the ones your laptop needs, and only those are downloaded.
 
 ```sh
 solwind plugins                          # the plugins, and which fit this laptop
@@ -25,7 +25,7 @@ Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every 
 Most laptops need no C++: if the kernel driver offers the fans as hwmon files or the keyboard light in
 `/sys/class/leds`, a plugin is one JSON file, and `solwind plugin probe` drafts it from your laptop. The guide (which
 kind you need, every field, how to test it safely, how to send it) is
-[docs/PLUGINS.md](https://github.com/kerimozgurtukenmez/Solwind/blob/main/docs/PLUGINS.md) in the Solwind repository.
+[docs/PLUGINS.md](https://github.com/Solwind-app/Solwind/blob/main/docs/PLUGINS.md) in the Solwind repository.
 
 - **JSON:** `<Brand>/<name>/<name>.plugin.json`, nothing to build.
 - **C++:** `<Brand>/<name>/` with a `CMakeLists.txt` calling `solwind_plugin()`, a `Plugin.cpp` and `plugin.json.in`,
