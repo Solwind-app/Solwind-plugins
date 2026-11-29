@@ -21,8 +21,9 @@
 //   still on 8BBD while the CPU went to 96 °C, so that is never written: a fan on automatic next to a fixed one runs
 //   at that fan's speed, and with it up to 100% when the core's safety limit acts.
 // - The driver repeats the command every 90 s for as long as manual mode is on, also after solwindd has gone, and
-//   nobody watches the temperature then: handBackCommand() writes automatic. The files belong to root until the
-//   permission is given (solwind fan-permission).
+//   nobody watches the temperature then: handBackCommand() writes automatic. The files belong to root: since Solwind's
+//   fan helper (solwind-helper) this plugin writes only where an older udev rule gave them to the user; the JSON
+//   HP/hp-wmi-fan through the helper replaces it.
 // - Going to manual reads the current RPM as the first speed, which is 0 (automatic) for a standing fan, so both pwm
 //   files are written right after it.
 // - NBFC must not run next to it: both would drive the same fans (readOnly() and blockedReason() say so).

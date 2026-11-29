@@ -91,7 +91,8 @@ QString HpWmiFan::blockedReason(bool withHolding) const
     Q_UNUSED(withHolding)
     if (m_dir.isEmpty()) return m_host.t(u"The hp-wmi driver has no fans here"_s);
     if (m_nbfc) return m_host.t(u"The NBFC service is running and drives these fans too. Stop it first: sudo nbfc stop"_s);
-    if (!m_writable) return m_host.t(u"Solwind can't write the fan speed yet. In a terminal: solwind fan-permission"_s);
+    if (!m_writable)
+        return m_host.t(u"Solwind writes these fans through its fan helper now: solwind helper install HP/hp-wmi-fan (the JSON plugin)"_s);
     return QString();
 }
 
