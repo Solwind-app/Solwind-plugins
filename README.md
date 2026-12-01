@@ -7,17 +7,18 @@ solwind plugins                          # the plugins, and which fit this lapto
 solwind plugin install HP/hp-wmi-keyboard
 ```
 
-Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every plugin with a pinned commit of this repository. `solwind plugin install` downloads only that plugin's folder at exactly that commit (git checks the commit id) and puts it into `~/.local/share/solwind/plugins`: a JSON plugin is checked and copied, a C++ one is built on your machine against the installed Solwind first. No sudo.
+Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every plugin with a pinned commit of this repository. `solwind plugin install` downloads only that plugin's folder at exactly that commit (git checks the commit id), builds it on your machine against the installed Solwind and puts it into `~/.local/share/solwind/plugins`. No sudo.
 
 | Plugin | For | Tested |
 |---|---|---|
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
 | `HP/hp-wmi-fan` | HP Victus / Omen fans through the hp-wmi driver's `pwm1` and `pwm2` (C++). It only reads now: the JSON `HP/hp-wmi-fan` in Solwind's `docs/examples` writes the fans through Solwind's fan helper (`solwind helper install HP/hp-wmi-fan`) | Victus 16-r0xxx (8BBD), with the [module](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) patched for that board |
-| `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (`msiacpi::kbd_backlight`, needs the [msi-ec](https://github.com/BeardOverflow/msi-ec) module; not the official kernel's). JSON | no |
+| `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (`msiacpi::kbd_backlight`, needs the [msi-ec](https://github.com/BeardOverflow/msi-ec) module; not the official kernel's) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, such as MSI's SteelSeries ones, through [OpenRGB](https://openrgb.org): one color and brightness. Needs OpenRGB installed; starts its server on 127.0.0.1 if it isn't running | no (tested against a fake server only) |
 | `MSI/msi-fan` | MSI fans through the `msi-wmi-platform` fan curve patches (not in the official kernel) or the out-of-tree [msi-ec](https://github.com/BeardOverflow/msi-ec) module. Never writes the embedded controller. It only reads for now: the fan helper can't describe MSI's curves and `cooler_boost` yet | no |
-| `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module; the official kernel's hp-wmi has no keyboard light), with effects. JSON | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
-| `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards, one LED per zone (same module: `hp::kbd_zoned_backlight-*` from 0.0.4, `hp::kbd_backlight_zoneN` in 0.0.3), one color on all zones, no effects. JSON | no |
+| `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx |
+| `HP/hp-wmi-keyboard-json` | The same light as `HP/hp-wmi-keyboard`, as a JSON plugin: nothing to build. Install one of the two (with both, the C++ one takes the light) | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
+| `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (`hp::kbd_zoned_backlight-*`, same module) | no |
 | `HP/hp-wmi-rgb-zones` | HP four-zone keyboards with older copies of that module (`rgb_zones`) | no |
 
 ## Writing one
@@ -32,8 +33,8 @@ kind you need, every field, how to test it safely, how to send it) is
   against the SDK installed with Solwind (`<prefix>/include/solwind`):
 
   ```sh
-  cmake -S HP/hp-wmi-rgb-zones -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
-  solwind plugin install --source . HP/hp-wmi-rgb-zones
+  cmake -S HP/hp-wmi-keyboard -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
+  solwind plugin install --source . HP/hp-wmi-keyboard
   ```
 
 Plugins only read and write what a driver or a fan service offers; the safety rules stay in Solwind. Send yours as a

@@ -1,11 +1,11 @@
 {
     "solwind": 1,
-    "id": "HP/hp-wmi-keyboard",
+    "id": "HP/hp-wmi-keyboard-json",
     "kind": "keyboard",
-    "version": "1.1.0",
+    "version": "1.0.0",
     "module": "hp-wmi (hp-wmi-fan-and-backlight-control)",
-    "priority": 30,
-    "description": "HP single-zone RGB keyboard light (hp::kbd_backlight), with effects",
+    "priority": 31,
+    "description": "HP single-zone RGB keyboard light (hp::kbd_backlight), with effects: HP/hp-wmi-keyboard as a JSON plugin (nothing to build). Install one of the two; with both, the C++ one takes the light",
     "keyboard": {
         "backend": "led-rgb",
         "lights": "single",
