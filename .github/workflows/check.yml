@@ -21,4 +21,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # solwind-plugin installs plugins as a user, never as root
-      - run: useradd -m ci && chown -R ci: . && su ci -c 'tools/ci.sh ~/work'
+      - run: |
+          useradd -m ci
+          chown -R ci:ci .
+          su ci -c 'tools/ci.sh ~/work'
