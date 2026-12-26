@@ -30,7 +30,9 @@ kind you need, every field, how to test it safely, how to send it) is
 
 - **JSON:** `<Brand>/<name>/<name>.plugin.json`, nothing to build.
 - **C++:** `<Brand>/<name>/` with a `CMakeLists.txt` calling `solwind_plugin()`, a `Plugin.cpp` and `plugin.json.in`,
-  against the SDK installed with Solwind (`<prefix>/include/solwind`):
+  against the SDK installed with Solwind (`<prefix>/include/solwind`). For keyboards with a protocol of their own and
+  for fans behind a service of their own. Not for fan files in `/sys`: only Solwind's fan helper writes those, and it
+  runs JSON plugins only:
 
   ```sh
   cmake -S HP/hp-wmi-keyboard -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
