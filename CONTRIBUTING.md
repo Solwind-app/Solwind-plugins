@@ -1,0 +1,62 @@
+# Sending a plugin
+
+How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/Solwind-app/Solwind/blob/main/docs/PLUGINS.md). To send it:
+
+1. Fork this repository. Add the plugin, and one small file that says which laptops it is for:
+
+   ```
+   <Brand>/<name>/<name>.plugin.json     the plugin (a C++ one: CMakeLists.txt, plugin.json.in, its sources)
+   catalog/<Brand>/<name>.json           its place in the catalog
+   ```
+
+   ```json
+   {
+       "fits": { "vendors": ["<part of sys_vendor>"], "paths": ["/sys/devices/platform/<the driver's device>"] },
+       "tested": "<the model it was tested on; leave it out if nobody did>",
+       "needs": "<the oldest Solwind it works with, 1.2.0; leave it out for any>"
+   }
+   ```
+
+   `fits` is how `solwind plugins` says it fits a laptop. Every kind listed must match one of its entries: `vendors`
+   (in `/sys/class/dmi/id/sys_vendor`, any case), `paths` (exists under `/sys/`), `programs` (on PATH), `leds`
+   (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`). The name and description come from the
+   plugin itself.
+
+2. Open a pull request and fill in the form. A check builds every plugin and reads the new list with Solwind; the same
+   on your computer: `tools/ci.sh ~/solwind-ci`.
+
+3. A maintainer reads it and approves it: nothing outside the driver's files is written, the lowest speed is safe, every
+   way out (quit, crash, an error halfway) leaves the fans on automatic, and `trust` matches what was really tested.
+
+4. Once it is merged and the catalog is published, everybody has it: `solwind plugins` shows it within an hour, without
+   a new Solwind.
+
+An untested plugin is welcome: it only reads until someone tests it.
+
+# For maintainers
+
+**Approving.** Read the whole change. A C++ plugin runs on people's laptops as their user, and its CMakeLists.txt runs
+while it is built. `.github/CODEOWNERS` lists who can approve; GitHub doesn't let anybody approve their own pull request.
+
+**Publishing.** Merging alone gives nothing to anybody. On your own computer, with Solwind installed:
+
+```sh
+tools/catalog.py publish --key ~/.ssh/solwind-catalog
+```
+
+It takes what is on `main` on GitHub, shows what changed since the last time (type `diff` to read it), asks, signs it,
+and pushes it to the branch `catalog`. Every plugin keeps its commit while its files are the same, so only what changed
+is an update.
+
+**The key.** Solwind takes only a catalog signed with a key in its
+[catalog-signers](https://github.com/Solwind-app/Solwind/blob/main/catalog-signers). It isn't a GitHub key and never goes to
+GitHub: with the GitHub account alone nobody can publish. Give it a password, and keep a copy somewhere safe.
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/solwind-catalog -C solwind-catalog
+```
+
+The line for `catalog-signers`: `catalog@solwind namespaces="plugin-catalog@solwind" ` and then the first two words of
+`~/.ssh/solwind-catalog.pub`. Another maintainer who may publish gets a line of their own. A key only works for the
+Solwind versions that have its line, so add a new one a release before you need it. A lost key: take its line out and
+release a new Solwind; until people update, the old key still counts for them.

@@ -1,0 +1,11 @@
+{
+    "fits": {
+        "paths": [
+            "/sys/devices/platform/hp-wmi/hwmon"
+        ],
+        "vendors": [
+            "HP"
+        ]
+    },
+    "tested": "HP Victus 16-r0xxx (8BBD, driver patched for the board)"
+}

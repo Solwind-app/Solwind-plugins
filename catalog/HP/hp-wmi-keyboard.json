@@ -1,0 +1,11 @@
+{
+    "fits": {
+        "leds": [
+            {
+                "name": "*::kbd_backlight",
+                "driver": "hp-wmi"
+            }
+        ]
+    },
+    "tested": "HP Victus 16-r0xxx"
+}

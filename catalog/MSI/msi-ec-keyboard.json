@@ -1,0 +1,9 @@
+{
+    "fits": {
+        "leds": [
+            {
+                "name": "msiacpi::kbd_backlight"
+            }
+        ]
+    }
+}

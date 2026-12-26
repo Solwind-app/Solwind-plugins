@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Solwind's plugin catalog: checks what this repository holds, and publishes it signed.
+
+  tools/catalog.py check                         every plugin has its listing, is valid and builds (HEAD; also the CI)
+  tools/catalog.py publish --key <key.pub>       what is merged into main, signed, to the branch `catalog`
+
+The catalog is made from the plugins themselves (id, kind, description) and catalog/<Brand>/<name>.json (which laptops
+it fits, where it was tested, the oldest Solwind it needs), with the commit of main each plugin is at. Solwind takes a
+published one only if it is signed with a key in its catalog-signers and has a higher number than the one it has, so
+signing is the last look: publish shows what changed since the last time and asks.
+"""
+import argparse
+import concurrent.futures
+import datetime
+import io
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPOSITORY = "https://github.com/Solwind-app/Solwind-plugins.git"
+# The same in Solwind's backend/src/cli/CatalogStore.cpp, which reads it
+BRANCH, JSON, SIGNATURE = "catalog", "catalog.json", "catalog.json.sig"
+PURPOSE, SIGNER = "plugin-catalog@solwind", "catalog@solwind"
+LISTING_KEYS = {"fits", "tested", "needs"}
+
+
+def stop(message):
+    sys.exit(f"catalog.py: {message}")
+
+
+def git(*args, data=None, ok=True):
+    r = subprocess.run(["git", "-C", ROOT, *args], input=data, capture_output=True)
+    if r.returncode == 0:
+        return r.stdout
+    if ok:
+        stop(f"git {args[0]}: {r.stderr.decode().strip()}")
+    return None
+
+
+def line(*args, **kw):
+    out = git(*args, **kw)
+    return None if out is None else out.decode().strip()
+
+
+def tree_of(ref, folder):
+    """The repository as it is at ref, in a folder of its own: what is looked at is what is published."""
+    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", ref))) as t:
+        t.extractall(folder, filter="data")
+    return pathlib.Path(folder)
+
+
+# ---------- the catalog ----------
+
+def plugin_file(folder):
+    for f in (folder / f"{folder.name}.plugin.json", folder / "plugin.json.in"):
+        if f.is_file():
+            return f
+    return None
+
+
+def entries(tree):
+    """[the catalog's entries without their commits], [what is wrong]"""
+    wrong, found = [], []
+    plugins = {f"{d.parent.name}/{d.name}" for d in tree.glob("*/*") if d.is_dir() and plugin_file(d)}
+    listed = {str(f.relative_to(tree / "catalog").with_suffix("")) for f in (tree / "catalog").glob("*/*.json")}
+    wrong += [f"{i}: no catalog/{i}.json (which laptops it fits)" for i in sorted(plugins - listed)]
+    wrong += [f"catalog/{i}.json: there is no plugin {i}" for i in sorted(listed - plugins)]
+    for i in sorted(plugins & listed):
+        try:
+            plugin = json.loads(plugin_file(tree / i).read_text())
+            listing = json.loads((tree / "catalog" / f"{i}.json").read_text())
+        except ValueError as e:
+            wrong.append(f"{i}: {e}")
+            continue
+        if plugin.get("id") != i:
+            wrong.append(f"{i}: its file says it is {plugin.get('id')}")
+        if not plugin.get("description"):
+            wrong.append(f"{i}: no description")
+        if "fits" not in listing or listing.keys() - LISTING_KEYS:
+            wrong.append(f"catalog/{i}.json: takes fits (needed), tested and needs, nothing else")
+        found.append({"id": i, "kind": plugin.get("kind"), "description": plugin.get("description"), **listing})
+    return found, wrong
+
+
+def commit_of(plugin, ref, before):
+    """The commit of main a plugin is installed at: the one published before while its files are the same, so that
+    nobody gets an update without one."""
+    files = line("rev-parse", f"{ref}:{plugin}")
+    last = line("log", "-1", "--format=%H", ref, "--", plugin)
+    for c in (before, last):
+        if c and line("rev-parse", "--verify", "--quiet", f"{c}:{plugin}", ok=False) == files:
+            return c
+    return line("rev-parse", f"{ref}^{{commit}}")
+
+
+def catalog(tree, ref, before, repository):
+    found, wrong = entries(tree)
+    if wrong:
+        stop("\n  ".join(["this can't be published:", *wrong]))
+    old = {p["id"]: p["commit"] for p in before["plugins"]} if before else {}
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    return {
+        "version": 1,
+        # Higher every time; from the date, so that it goes on even if the branch is lost
+        "serial": max((before or {}).get("serial", 0) + 1, int(today.strftime("%Y%m%d")) * 100 + 1),
+        "date": today.isoformat(),
+        "repository": repository,
+        "plugins": [{**e, "commit": commit_of(e["id"], ref, old.get(e["id"]))} for e in found],
+    }
+
+
+# ---------- Solwind's side ----------
+
+def find_tool(given):
+    for t in [given] if given else ["/usr/local/lib/solwind/solwind-plugin", "/usr/lib/solwind/solwind-plugin"]:
+        if os.access(t, os.X_OK):
+            return str(pathlib.Path(t).resolve())
+    stop("solwind-plugin isn't there: install Solwind, or --tool <solwind-plugin>")
+
+
+def solwind_plugin(tool, home, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
+    return subprocess.run([tool, *args], env={**env, "HOME": str(home)}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+
+def read_by_solwind(tool, text, count):
+    """Solwind reads it as a whole or not at all: asked before anybody gets it."""
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d, JSON)
+        f.write_bytes(text)
+        r = solwind_plugin(tool, d, "--catalog", str(f), "list", "--json")
+        if r.returncode != 0:
+            stop(f"Solwind can't read this catalog: {r.stderr.strip()}")
+        if len(json.loads(r.stdout)["plugins"]) != count:
+            stop("Solwind leaves some of the plugins out (a kind it doesn't know?)")
+
+
+def install_from(tool, tree, plugin):
+    """Installs it into an empty home as a user would: a JSON plugin is checked, a C++ one built."""
+    with tempfile.TemporaryDirectory() as home:
+        r = solwind_plugin(tool, home, "install", "--source", str(tree), plugin)
+        return None if r.returncode == 0 else f"{plugin}: {(r.stderr or r.stdout).strip()}"
+
+
+# ---------- the commands ----------
+
+def check(args):
+    tool = find_tool(args.tool)
+    with tempfile.TemporaryDirectory() as d:
+        tree = tree_of("HEAD", d)
+        c = catalog(tree, "HEAD", None, REPOSITORY)
+        read_by_solwind(tool, json.dumps(c).encode(), len(c["plugins"]))
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            failed = [f for f in pool.map(lambda p: install_from(tool, tree, p["id"]), c["plugins"]) if f]
+    if failed:
+        stop("\n".join(failed))
+    print(f"{len(c['plugins'])} plugins: listed, valid, installed into an empty home")
+
+
+def verified(text, signature, signers):
+    with tempfile.NamedTemporaryFile() as s:
+        s.write(signature)
+        s.flush()
+        return subprocess.run(["ssh-keygen", "-Y", "verify", "-f", signers, "-I", SIGNER, "-n", PURPOSE, "-s", s.name],
+                              input=text, capture_output=True).returncode == 0
+
+
+def published(signers):
+    """The commit and the catalog on the branch now; (None, None): nothing was published yet"""
+    if not line("ls-remote", "origin", f"refs/heads/{BRANCH}"):
+        return None, None
+    git("fetch", "--quiet", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
+    at = f"refs/remotes/origin/{BRANCH}"
+    text, signature = git("show", f"{at}:{JSON}", ok=False), git("show", f"{at}:{SIGNATURE}", ok=False)
+    if not text or not signature or not verified(text, signature, signers):
+        stop(f"the catalog on the branch {BRANCH} isn't signed with a key Solwind knows. Somebody else changed it: see\n"
+             f"  git log -p origin/{BRANCH}\nNo Solwind uses it. To start over, delete that branch on GitHub.")
+    return line("rev-parse", at), json.loads(text)
+
+
+def changes(new, old):
+    """What somebody gets who updates: [(text, diff arguments or None)]"""
+    was = {p["id"]: p for p in old["plugins"]} if old else {}
+    out = []
+    for p in new["plugins"]:
+        o = was.pop(p["id"], None)
+        if o is None:
+            empty = line("hash-object", "-t", "tree", "/dev/null")
+            out.append((f"new      {p['id']}  {p['commit'][:12]}", [empty, p["commit"], "--", p["id"]]))
+        elif o["commit"] != p["commit"]:
+            out.append((f"changed  {p['id']}  {o['commit'][:12]} -> {p['commit'][:12]}", [o["commit"], p["commit"], "--", p["id"]]))
+        fields = [k for k in sorted(p.keys() | (o or {}).keys()) if o and k != "commit" and p.get(k) != o.get(k)]
+        out += [(f"         {p['id']} {k}: {json.dumps(o.get(k))} -> {json.dumps(p.get(k))}", None) for k in fields]
+    return out + [(f"removed  {i}", None) for i in was]
+
+
+def ask(what):
+    for text, diff in what:
+        print(text)
+        if diff:
+            print(git("diff", "--stat", *diff).decode().rstrip())
+    print("\nWhoever updates gets this on their laptop; the C++ ones run there as their user.")
+    while True:
+        try:
+            a = input("Type diff to read it, yes to sign and publish it: ").strip().lower()
+        except EOFError:
+            a = ""
+        if a == "diff":
+            for _, diff in what:
+                if diff:
+                    subprocess.run(["git", "-C", ROOT, "diff", *diff])
+        elif a == "yes":
+            return
+        else:
+            stop("nothing published")
+
+
+def publish(args):
+    tool = find_tool(args.tool)
+    signers = args.signers or str(pathlib.Path(tool).parents[2] / "share/solwind/catalog-signers")
+    if not os.path.isfile(signers):
+        stop(f"{signers} isn't there: --signers <Solwind's catalog-signers>")
+    git("fetch", "--quiet", "origin", "main")
+    ref = line("rev-parse", "FETCH_HEAD")
+    parent, old = published(signers)
+    with tempfile.TemporaryDirectory() as d:
+        new = catalog(tree_of(ref, d), ref, old, args.repository)
+    what = changes(new, old)
+    if not what:
+        print("Nothing new since the last one")
+        return
+    text = (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode()
+    read_by_solwind(tool, text, len(new["plugins"]))
+    ask(what)
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d, JSON)
+        f.write_bytes(text)
+        # (it asks for the key's password itself, or the ssh agent has it)
+        if subprocess.run(["ssh-keygen", "-Y", "sign", "-f", args.key, "-n", PURPOSE, str(f)]).returncode != 0:
+            stop("not signed, nothing published")
+        signature = pathlib.Path(d, SIGNATURE).read_bytes()
+    if not verified(text, signature, signers):
+        stop(f"Solwind wouldn't take it: the key isn't in {signers}. Nothing published")
+    blobs = [(JSON, text), (SIGNATURE, signature)]
+    listing = "".join(f"100644 blob {line('hash-object', '-w', '--stdin', data=data)}\t{name}\n" for name, data in blobs)
+    commit = line("commit-tree", line("mktree", data=listing.encode()), *(["-p", parent] if parent else []),
+                  "-m", f"Catalog {new['serial']}")
+    git("push", "--quiet", "origin", f"{commit}:refs/heads/{BRANCH}")
+    print(f"Published: number {new['serial']}, {len(new['plugins'])} plugins")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    for name, run in (("check", check), ("publish", publish)):
+        s = sub.add_parser(name)
+        s.set_defaults(run=run)
+        s.add_argument("--tool", help="solwind-plugin (default: the installed one)")
+        if run is publish:
+            s.add_argument("--key", required=True, help="the signing key: its .pub file with the key in the ssh agent, or the private one")
+            s.add_argument("--signers", help="Solwind's catalog-signers (default: the installed one)")
+            s.add_argument("--repository", default=REPOSITORY, help=argparse.SUPPRESS)   # (the tests)
+    args = p.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

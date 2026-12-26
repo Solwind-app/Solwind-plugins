@@ -7,7 +7,7 @@ solwind plugins                          # the plugins, and which fit this lapto
 solwind plugin install HP/hp-wmi-keyboard
 ```
 
-Solwind's catalog (`plugin-catalog.json` in the Solwind repository) lists every plugin with a pinned commit of this repository. `solwind plugin install` downloads only that plugin's folder at exactly that commit (git checks the commit id), builds it on your machine against the installed Solwind and puts it into `~/.local/share/solwind/plugins`. No sudo.
+The catalog lists every plugin with a pinned commit of this repository. It is published here, on the branch `catalog`, signed; Solwind asks for it, so a new plugin needs no new Solwind. `solwind plugin install` downloads only that plugin's folder at exactly that commit (git checks the commit id), builds it on your machine against the installed Solwind and puts it into `~/.local/share/solwind/plugins`. No sudo.
 
 | Plugin | For | Tested |
 |---|---|---|
@@ -40,8 +40,7 @@ kind you need, every field, how to test it safely, how to send it) is
   ```
 
 Plugins only read and write what a driver or a fan service offers; the safety rules stay in Solwind. Send yours as a
-pull request: which laptops, which driver, what you tested. An untested one is welcome too: it only reads until
-someone tests it.
+pull request: [CONTRIBUTING.md](CONTRIBUTING.md). A maintainer approves it before it gets into the catalog.
 
 ## Thanks
 

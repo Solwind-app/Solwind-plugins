@@ -1,0 +1,7 @@
+{
+    "fits": {
+        "paths": [
+            "/sys/devices/platform/hp-wmi/rgb_zones"
+        ]
+    }
+}

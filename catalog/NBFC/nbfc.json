@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "programs": [
+            "nbfc"
+        ]
+    },
+    "tested": "HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config)"
+}

@@ -1,0 +1,14 @@
+{
+    "fits": {
+        "leds": [
+            {
+                "name": "*::kbd_zoned_backlight-*",
+                "driver": "hp-wmi"
+            },
+            {
+                "name": "*::kbd_backlight_zone*",
+                "driver": "hp-wmi"
+            }
+        ]
+    }
+}

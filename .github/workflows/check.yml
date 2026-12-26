@@ -1,0 +1,24 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A pull request builds somebody else's code: all it gets is this public repository, to read. No secrets are set here,
+# and the catalog is never signed or published from here (tools/catalog.py publish, on a maintainer's computer).
+permissions:
+  contents: read
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed cmake git ninja openssh python qt6-base qt6-declarative systemd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # solwind-plugin installs plugins as a user, never as root
+      - run: useradd -m ci && chown -R ci: . && su ci -c 'tools/ci.sh ~/work'
