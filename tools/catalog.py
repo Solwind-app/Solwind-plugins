@@ -16,6 +16,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tarfile
@@ -47,8 +48,32 @@ def line(*args, **kw):
     return None if out is None else out.decode().strip()
 
 
+# Control characters and the invisible ones that change how a line reads (a terminal and a web page hide them)
+UNSEEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+
+
+def unseen(ref):
+    """[files that aren't what they look like]: whoever approves and signs reads the changes, so there must be nothing in
+    them that git or the screen leaves out. Attributes can hide a file from a diff, or give another one to the check than
+    to the users."""
+    wrong = []
+    for entry in git("ls-tree", "-r", "-z", ref).decode(errors="replace").split("\0")[:-1]:
+        (mode, _, blob), path = entry.split("\t", 1)[0].split(), entry.split("\t", 1)[1]
+        if UNSEEN.search(path) or "\ufffd" in path or path.split("/")[-1] == ".gitattributes" or mode not in ("100644", "100755"):
+            wrong.append(f"{path!r}: only plain files, no links, submodules or .gitattributes")
+            continue
+        try:
+            if UNSEEN.search(git("cat-file", "blob", blob).decode()):
+                wrong.append(f"{path}: has characters nobody can see")
+        except UnicodeDecodeError:
+            wrong.append(f"{path}: isn't text")
+    return wrong
+
+
 def tree_of(ref, folder):
     """The repository as it is at ref, in a folder of its own: what is looked at is what is published."""
+    if wrong := unseen(ref):
+        stop("\n  ".join(["this can't be published:", *wrong]))
     with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", ref))) as t:
         t.extractall(folder, filter="data")
     return pathlib.Path(folder)
@@ -103,12 +128,12 @@ def catalog(tree, ref, before, repository):
     if wrong:
         stop("\n  ".join(["this can't be published:", *wrong]))
     old = {p["id"]: p["commit"] for p in before["plugins"]} if before else {}
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    now = datetime.datetime.now(datetime.timezone.utc)
     return {
         "version": 1,
-        # Higher every time; from the date, so that it goes on even if the branch is lost
-        "serial": max((before or {}).get("serial", 0) + 1, int(today.strftime("%Y%m%d")) * 100 + 1),
-        "date": today.isoformat(),
+        # Higher every time; from the clock, so that it goes on even if the branch is lost
+        "serial": max((before or {}).get("serial", 0) + 1, int(now.timestamp())),
+        "date": now.date().isoformat(),
         "repository": repository,
         "plugins": [{**e, "commit": commit_of(e["id"], ref, old.get(e["id"]))} for e in found],
     }
@@ -194,16 +219,22 @@ def changes(new, old):
             out.append((f"new      {p['id']}  {p['commit'][:12]}", [empty, p["commit"], "--", p["id"]]))
         elif o["commit"] != p["commit"]:
             out.append((f"changed  {p['id']}  {o['commit'][:12]} -> {p['commit'][:12]}", [o["commit"], p["commit"], "--", p["id"]]))
-        fields = [k for k in sorted(p.keys() | (o or {}).keys()) if o and k != "commit" and p.get(k) != o.get(k)]
-        out += [(f"         {p['id']} {k}: {json.dumps(o.get(k))} -> {json.dumps(p.get(k))}", None) for k in fields]
+        shown = lambda e, k: json.dumps((e or {}).get(k), ensure_ascii=False)
+        for k in sorted(p.keys() | (o or {}).keys()):
+            if k not in ("id", "commit") and shown(p, k) != shown(o, k):
+                out.append((f"         {p['id']} {k}: " + (f"{shown(o, k)} -> " if o else "") + shown(p, k), None))
     return out + [(f"removed  {i}", None) for i in was]
+
+
+# (as it is, whatever this computer's git is set to)
+DIFF = ("diff", "--text", "--no-ext-diff", "--no-textconv")
 
 
 def ask(what):
     for text, diff in what:
         print(text)
         if diff:
-            print(git("diff", "--stat", *diff).decode().rstrip())
+            print(git(*DIFF, "--stat", *diff).decode().rstrip())
     print("\nWhoever updates gets this on their laptop; the C++ ones run there as their user.")
     while True:
         try:
@@ -213,7 +244,7 @@ def ask(what):
         if a == "diff":
             for _, diff in what:
                 if diff:
-                    subprocess.run(["git", "-C", ROOT, "diff", *diff])
+                    subprocess.run(["git", "-C", ROOT, *DIFF, *diff])
         elif a == "yes":
             return
         else:

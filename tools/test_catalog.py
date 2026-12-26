@@ -7,6 +7,7 @@ import pathlib
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 TOOL = os.environ.get("SOLWIND_PLUGIN", "/usr/local/lib/solwind/solwind-plugin")
@@ -142,6 +143,31 @@ class Catalog(unittest.TestCase):
         self.assertIn("HP/four: no catalog/HP/four.json", self.publish(code=1))
         self.assertEqual(server(), "")
 
+    def test_everything_is_shown(self):
+        self.plugin("Acer/new", tested="on nothing", needs="1.0.0")
+        self.push("new")
+        shown = self.publish(answer="no\n", code=1)
+        for what in ("Acer/new", "Acer/new/new.plugin.json", "on nothing", '"vendors": ["HP"]', "The light of Acer/new", '"1.0.0"'):
+            self.assertIn(what, shown)
+
+    def test_nothing_hidden(self):
+        """What git would show differently than it is, or give the check but not the users (or the other way round)"""
+        def hidden(path, make, says):
+            f = self.work / path
+            make(f)
+            self.push(path)
+            self.assertIn(says, self.publish(code=1))
+            f.unlink()
+            self.push("gone")
+        hidden("HP/one/.gitattributes", lambda f: f.write_text("CMakeLists.txt export-ignore\n.gitattributes export-ignore\n"), ".gitattributes")
+        hidden(".gitattributes", lambda f: f.write_text("*.cpp -diff\n"), ".gitattributes")
+        hidden("HP/one/link", lambda f: f.symlink_to("/etc/passwd"), "HP/one/link")
+        hidden("HP/one/data", lambda f: f.write_bytes(b"\x7fELF\0\1"), "HP/one/data")
+        hidden("HP/one/latin", lambda f: f.write_bytes(b"\xff\xfe"), "HP/one/latin")
+        hidden("HP/one/a.cpp", lambda f: f.write_text("ok(); // \u202e;)(live"), "HP/one/a.cpp")
+        hidden("HP/one/b.cpp", lambda f: f.write_text("evil();\x1b[1A\x1b[2K"), "HP/one/b.cpp")
+        self.assertIn("Published", self.publish())
+
     def test_a_branch_somebody_else_changed(self):
         self.publish()
         self.git("fetch", "-q", "origin", "catalog")
@@ -154,8 +180,20 @@ class Catalog(unittest.TestCase):
         self.assertIn("isn't trusted", self.client("list"))
         self.assertIn("isn't signed with a key", self.publish(code=1))
         self.git("push", "-q", "origin", ":catalog")
-        self.publish()
+        self.publish()                                                       # (no Solwind saw the one that is gone)
         self.assertIn("HP/one", self.client("list"))
+
+    def test_the_branch_is_lost(self):
+        """Started over on the same day: still newer than what everybody has"""
+        def serial():
+            return json.loads(self.sh("git", "-C", "server", "show", "catalog:catalog.json"))["serial"]
+        self.publish()
+        self.client("list")
+        before = serial()
+        self.git("push", "-q", "origin", ":catalog")
+        time.sleep(1.1)
+        self.publish()
+        self.assertGreater(serial(), before)
 
     def test_check(self):
         run = [str(self.work / "tools/catalog.py"), "check", "--tool", TOOL]

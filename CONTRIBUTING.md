@@ -22,6 +22,9 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
    (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`). The name and description come from the
    plugin itself.
 
+   Only plain text files: no binaries, links, `.gitattributes` or invisible characters. Whoever approves it has to see
+   everything in it.
+
 2. Open a pull request and fill in the form. A check builds every plugin and reads the new list with Solwind; the same
    on your computer: `tools/ci.sh ~/solwind-ci`.
 
