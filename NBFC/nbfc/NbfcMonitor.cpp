@@ -22,7 +22,13 @@ NbfcMonitor::NbfcMonitor(const Paths &paths, QObject *parent)
     m_jsonDebounce.setInterval(50);
     connect(&m_jsonDebounce, &QTimer::timeout, this, [this] { readNbfcJson(); watchNbfcJson(); });
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { m_jsonDebounce.start(); });
-    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_jsonDebounce.start(); });
+    // The config folders: `nbfc update` downloads some hundred files one after another, listed once they are there
+    m_dirsDebounce.setSingleShot(true);
+    m_dirsDebounce.setInterval(500);
+    connect(&m_dirsDebounce, &QTimer::timeout, this, [this] { listConfigDirs(); loadConfigCurves(); });
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this](const QString &dir) {
+        (m_paths.nbfcConfigDirs().contains(dir) ? m_dirsDebounce : m_jsonDebounce).start();
+    });
     connect(this, &NbfcMonitor::configIdChanged, this, [this] { mergeConfigs(); loadConfigCurves(); });
 }
 
@@ -112,6 +118,9 @@ void NbfcMonitor::onStatus(quint64 seq, int code, const QByteArray &out, const Q
     if ((!m_watcher.directories().contains(dir) && QFileInfo(dir).isDir())
         || (!m_watcher.files().contains(m_nbfcJson) && QFileInfo::exists(m_nbfcJson)))
         m_jsonDebounce.start();
+    // ... and a config folder too (/var/lib/nbfc/configs comes with the first `nbfc update`)
+    for (const QString &d : m_paths.nbfcConfigDirs())
+        if (!m_watcher.directories().contains(d) && QFileInfo(d).isDir()) { m_dirsDebounce.start(); break; }
     if (m_running != wasRunning || m_readOnly != wasReadOnly || !same(m_temp, wasTemp) || !sameFans(m_fans, wasFans))
         emit changed();
     emit statusRead(code == 0);
@@ -187,8 +196,15 @@ void NbfcMonitor::loadConfigs()
     listConfigDirs();
 }
 
+void NbfcMonitor::watchConfigDirs()
+{
+    for (const QString &d : m_paths.nbfcConfigDirs())
+        if (QFileInfo(d).isDir() && !m_watcher.directories().contains(d)) m_watcher.addPath(d);
+}
+
 void NbfcMonitor::listConfigDirs()
 {
+    watchConfigDirs();                                 // (first: a file that comes while listing is listed next time)
     // find "$d" -maxdepth 1 -name "*.json" for each folder that exists: any entry type, hidden ones too, case-sensitive
     QStringList names, dirs;
     for (const QString &d : m_paths.nbfcConfigDirs()) {

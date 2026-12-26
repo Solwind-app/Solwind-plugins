@@ -102,9 +102,20 @@ int MsiFan::readInt(const QString &path) const { return int(sysfs::readInt(path)
 void MsiFan::poll()
 {
     ++m_seq;
-    const bool nbfc = sysfs::nbfcRuns(m_paths), writable = canWriteFiles();
+    // The driver or the sensor loaded again (a module update) can come back as another hwmon<n>: looked up again. The
+    // factory curves stay the ones read at first (the driver may come back with ours still in the firmware).
     const bool curves = !m_found.curves.isEmpty();
-    if (const int v = curves ? readInt(enableFile(m_found.curves, 0)) : 2; v > 0) m_mode = v;
+    bool moved = false;
+    if (curves && !QFileInfo::exists(enableFile(m_found.curves, 0)))
+        if (const QString dir = find(m_paths).curves; !dir.isEmpty() && dir != m_found.curves) {
+            m_found.curves = dir;
+            m_written = { -1, -1 };
+            moved = true;
+        }
+    if (m_found.ec.isEmpty() && (m_tempFile.isEmpty() || !QFileInfo::exists(m_tempFile))) m_tempFile = sysfs::cpuTempFile(m_paths);
+    const bool up = QFileInfo::exists(curves ? enableFile(m_found.curves, 0) : m_found.ec + u"/cooler_boost"_s);
+    const bool nbfc = sysfs::nbfcRuns(m_paths), writable = canWriteFiles();
+    if (const int v = curves && up ? readInt(enableFile(m_found.curves, 0)) : 2; v > 0) m_mode = v;
     if (m_mode != 1) m_written = { -1, -1 };   // (something else turned the curves off: they may not be ours any more)
     int t = -1;
     if (!m_found.ec.isEmpty()) t = readInt(m_found.ec + u"/cpu/realtime_temperature"_s);
@@ -123,11 +134,11 @@ void MsiFan::poll()
         f.autoControl = curves ? m_mode == 2 || (asked < 0 && m_pct[1 - i] >= 0) : asked < 0;
         f.target = f.autoControl ? f.current : asked;
     }
-    const bool changedNow = nbfc != m_nbfc || writable != m_writable;
+    const bool changedNow = moved || nbfc != m_nbfc || writable != m_writable;
     m_nbfc = nbfc;
     m_writable = writable;
     m_fans = fans;
-    emit statusRead(true);
+    emit statusRead(up);
     if (changedNow) emit changed();
 }
 

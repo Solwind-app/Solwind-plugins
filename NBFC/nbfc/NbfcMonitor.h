@@ -81,6 +81,7 @@ private:
     void watchNbfcJson();
     void loadConfigs();
     void listConfigDirs();
+    void watchConfigDirs();
     void mergeConfigs();
     void loadConfigCurves();
 
@@ -90,6 +91,7 @@ private:
     CommandQueue m_queue;                 // other nbfc / systemctl commands, one after another (Q-1, Q-2)
     QTimer m_timer;
     QTimer m_jsonDebounce;
+    QTimer m_dirsDebounce;
     QFileSystemWatcher m_watcher;
 
     bool m_running = false;
