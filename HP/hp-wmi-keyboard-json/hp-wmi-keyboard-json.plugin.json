@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "module": "hp-wmi (hp-wmi-fan-and-backlight-control)",
     "priority": 31,
-    "description": "HP single-zone RGB keyboard light (hp::kbd_backlight), with effects: HP/hp-wmi-keyboard as a JSON plugin (nothing to build). Install one of the two; with both, the C++ one takes the light",
+    "description": "HP/hp-wmi-keyboard as a JSON plugin: the same light and effects, nothing to build. Install one of the two (with both, the C++ one takes the light)",
     "keyboard": {
         "backend": "led-rgb",
         "lights": "single",

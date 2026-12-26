@@ -5,6 +5,6 @@
     "kind": "keyboard",
     "version": "1.0.0",
     "priority": 30,
-    "description": "HP single-zone RGB keyboard light (hp::kbd_backlight), with effects",
+    "description": "HP single-zone RGB keyboard light (hp::kbd_backlight of the hp-wmi-fan-and-backlight-control module), with effects",
     "sdk": "@SOLWIND_SDK_ID@"
 }

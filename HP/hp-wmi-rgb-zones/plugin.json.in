@@ -5,6 +5,6 @@
     "kind": "keyboard",
     "version": "1.0.0",
     "priority": 20,
-    "description": "HP four-zone keyboard color through rgb_zones (color only), not tested",
+    "description": "HP four-zone keyboard color through rgb_zones (older copies of that module), color only",
     "sdk": "@SOLWIND_SDK_ID@"
 }
