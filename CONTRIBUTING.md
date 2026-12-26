@@ -18,9 +18,9 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
    ```
 
    `fits` is how `solwind plugins` says it fits a laptop. Every kind listed must match one of its entries: `vendors`
-   (in `/sys/class/dmi/id/sys_vendor`, any case), `paths` (exists under `/sys/`), `programs` (on PATH), `leds`
-   (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`). The name and description come from the
-   plugin itself.
+   (in `/sys/class/dmi/id/sys_vendor`, any case), `paths` (exists under `/sys/`), `programs` (on PATH), `hwmon`
+   (a driver's name in `/sys/class/hwmon/*/name`), `leds` (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`). The name and description come from the
+   plugin itself. Raise its `version` when you change it.
 
    Only plain text files: no binaries, links, `.gitattributes` or invisible characters. Whoever approves it has to see
    everything in it.

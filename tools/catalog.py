@@ -12,6 +12,7 @@ signing is the last look: publish shows what changed since the last time and ask
 import argparse
 import concurrent.futures
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -28,6 +29,7 @@ REPOSITORY = "https://github.com/Solwind-app/Solwind-plugins.git"
 BRANCH, JSON, SIGNATURE = "catalog", "catalog.json", "catalog.json.sig"
 PURPOSE, SIGNER = "plugin-catalog@solwind", "catalog@solwind"
 LISTING_KEYS = {"fits", "tested", "needs"}
+FITS_KEYS = {"programs", "paths", "vendors", "hwmon", "leds"}
 
 
 def stop(message):
@@ -108,7 +110,15 @@ def entries(tree):
             wrong.append(f"{i}: no description")
         if "fits" not in listing or listing.keys() - LISTING_KEYS:
             wrong.append(f"catalog/{i}.json: takes fits (needed), tested and needs, nothing else")
-        found.append({"id": i, "kind": plugin.get("kind"), "description": plugin.get("description"), **listing})
+        elif not isinstance(listing["fits"], dict) or listing["fits"].keys() - FITS_KEYS:
+            wrong.append(f"catalog/{i}.json: fits takes {', '.join(sorted(FITS_KEYS))}")
+        e = {"id": i, "kind": plugin.get("kind"), "description": plugin.get("description"), **listing}
+        if (tree / i / "CMakeLists.txt").exists() != (plugin_file(tree / i).name == "plugin.json.in"):
+            wrong.append(f"{i}: either one .plugin.json, or CMakeLists.txt with plugin.json.in and the sources")
+        elif plugin_file(tree / i).name != "plugin.json.in":
+            # A JSON plugin says so by its checksum: Solwind compares what the fan helper has with it
+            e["sha256"] = hashlib.sha256(plugin_file(tree / i).read_bytes()).hexdigest()
+        found.append(e)
     return found, wrong
 
 
@@ -221,7 +231,7 @@ def changes(new, old):
             out.append((f"changed  {p['id']}  {o['commit'][:12]} -> {p['commit'][:12]}", [o["commit"], p["commit"], "--", p["id"]]))
         shown = lambda e, k: json.dumps((e or {}).get(k), ensure_ascii=False)
         for k in sorted(p.keys() | (o or {}).keys()):
-            if k not in ("id", "commit") and shown(p, k) != shown(o, k):
+            if k not in ("id", "commit", "sha256") and shown(p, k) != shown(o, k):
                 out.append((f"         {p['id']} {k}: " + (f"{shown(o, k)} -> " if o else "") + shown(p, k), None))
     return out + [(f"removed  {i}", None) for i in was]
 

@@ -5,6 +5,7 @@ The plugins of [Solwind](https://github.com/Solwind-app/Solwind): what drives a 
 ```sh
 solwind plugins                          # the plugins, and which fit this laptop
 solwind plugin install HP/hp-wmi-keyboard
+solwind helper install HP/hp-wmi-fan     # a JSON fan plugin: Solwind's root fan helper runs it (asks for your password)
 ```
 
 The catalog lists every plugin with a pinned commit of this repository. It is published here, on the branch `catalog`, signed; Solwind asks for it, so a new plugin needs no new Solwind. `solwind plugin install` downloads only that plugin's folder at exactly that commit (git checks the commit id), builds it on your machine against the installed Solwind and puts it into `~/.local/share/solwind/plugins`. No sudo.
@@ -12,7 +13,10 @@ The catalog lists every plugin with a pinned commit of this repository. It is pu
 | Plugin | For | Tested |
 |---|---|---|
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
-| `HP/hp-wmi-fan` | HP Victus / Omen fans through the hp-wmi driver's `pwm1` and `pwm2` (C++). It only reads now: the JSON `HP/hp-wmi-fan` in Solwind's `docs/examples` writes the fans through Solwind's fan helper (`solwind helper install HP/hp-wmi-fan`) | Victus 16-r0xxx (8BBD), with the [module](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) patched for that board |
+| `HP/hp-wmi-fan` | HP Victus / Omen fans through the hp-wmi driver's `pwm1` and `pwm2` | Victus 16-r0xxx (8BBD), with the [module](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) patched for that board |
+| `ASUS/asus-fan-curve` | ASUS fans through the kernel's custom fan curves (`asus_custom_fan_curve`) | no |
+| `Lenovo/lenovo-wmi-fan` | Lenovo Legion fans through the kernel's `lenovo-wmi-other` driver | no |
+| `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`) | no |
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (`msiacpi::kbd_backlight`, needs the [msi-ec](https://github.com/BeardOverflow/msi-ec) module; not the official kernel's) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, such as MSI's SteelSeries ones, through [OpenRGB](https://openrgb.org): one color and brightness. Needs OpenRGB installed; starts its server on 127.0.0.1 if it isn't running | no (tested against a fake server only) |
 | `MSI/msi-fan` | MSI fans through the `msi-wmi-platform` fan curve patches (not in the official kernel) or the out-of-tree [msi-ec](https://github.com/BeardOverflow/msi-ec) module. Never writes the embedded controller. It only reads for now: the fan helper can't describe MSI's curves and `cooler_boost` yet | no |

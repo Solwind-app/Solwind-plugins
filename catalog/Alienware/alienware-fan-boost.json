@@ -1,0 +1,7 @@
+{
+    "fits": {
+        "hwmon": [
+            "alienware_wmi"
+        ]
+    }
+}
