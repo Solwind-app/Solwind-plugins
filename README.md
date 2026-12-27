@@ -19,7 +19,7 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `Lenovo/lenovo-wmi-fan` | Lenovo Legion fans through the kernel's `lenovo-wmi-other` driver (Linux 7.0 or newer) | no |
 | `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`, Linux 6.16 or newer) | no |
 | `MSI/msi-fan` | MSI max fan (`cooler_boost`): full speed or automatic, no speeds in between and no safety limit of Solwind's. Needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's | no |
-| `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
+| `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config) |
 | `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (same module, 0.0.3 or newer) | no |
 | `HP/hp-wmi-rgb-zones` | HP four-zone keyboards with the module of [victus-control](https://github.com/Batuhan4/victus-control) or [hp-omen-linux-module](https://github.com/pelrun/hp-omen-linux-module) (`rgb_zones`) | no |

@@ -79,7 +79,7 @@ minutes, also under load:
 Solwind gives the fans back with that mode, so on these four boards the plugin only reads.
 
 **My 8BBD does it too, so expect it on every board in the table.** Measured on 27 December 2026: after `solwind quit` both
-fans stood still for 124 seconds each time, and with a growing load the CPU reached 93 °C without them starting. No setting
+fans stood still for 122 to 125 seconds each time, and with a growing load the CPU reached 93 °C without them starting. No setting
 of the driver avoids it. That is why Solwind's fan helper watches the fans for three minutes after it gave them back:
 standing still at 75 °C for 5 seconds, they run at 100 % until it is below 60 °C. After quitting Solwind under load the fans
 can therefore stop and then get loud once or twice; then the firmware has them.
