@@ -20,8 +20,7 @@ The catalog lists every plugin with a pinned commit of this repository. It is pu
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (`msiacpi::kbd_backlight`, needs the [msi-ec](https://github.com/BeardOverflow/msi-ec) module; not the official kernel's) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, such as MSI's SteelSeries ones, through [OpenRGB](https://openrgb.org): one color and brightness. Needs OpenRGB installed; starts its server on 127.0.0.1 if it isn't running | no (tested against a fake server only) |
 | `MSI/msi-fan` | MSI fans through the `msi-wmi-platform` fan curve patches (not in the official kernel) or the out-of-tree [msi-ec](https://github.com/BeardOverflow/msi-ec) module. Never writes the embedded controller. It only reads for now: the fan helper can't describe MSI's curves and `cooler_boost` yet | no |
-| `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx |
-| `HP/hp-wmi-keyboard-json` | The same light as `HP/hp-wmi-keyboard`, as a JSON plugin: nothing to build. Install one of the two (with both, the C++ one takes the light) | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
+| `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (`hp::kbd_zoned_backlight-*`, same module) | no |
 | `HP/hp-wmi-rgb-zones` | HP four-zone keyboards with older copies of that module (`rgb_zones`) | no |
 
@@ -39,8 +38,8 @@ kind you need, every field, how to test it safely, how to send it) is
   runs JSON plugins only:
 
   ```sh
-  cmake -S HP/hp-wmi-keyboard -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
-  solwind plugin install --source . HP/hp-wmi-keyboard
+  cmake -S HP/hp-wmi-rgb-zones -B build -DCMAKE_PREFIX_PATH=/usr/local && cmake --build build
+  solwind plugin install --source . HP/hp-wmi-rgb-zones
   ```
 
 Plugins only read and write what a driver or a fan service offers; the safety rules stay in Solwind. Send yours as a
