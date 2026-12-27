@@ -13,7 +13,7 @@ The catalog lists every plugin with a pinned commit of this repository. It is pu
 | Plugin | For | Tested |
 |---|---|---|
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
-| `HP/hp-wmi-fan` | HP Victus / Omen fans through the hp-wmi driver's `pwm1` and `pwm2` | Victus 16-r0xxx (8BBD), with the [module](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) patched for that board |
+| `HP/hp-wmi-fan` | HP Victus / Omen fans through the `pwm1` and `pwm2` of the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module, on every board that module supports (it has the files only there) | Victus 16-r0xxx (8BBD), with the module patched for that board: the public one doesn't know it yet |
 | `ASUS/asus-fan-curve` | ASUS fans through the kernel's custom fan curves (`asus_custom_fan_curve`) | no |
 | `Lenovo/lenovo-wmi-fan` | Lenovo Legion fans through the kernel's `lenovo-wmi-other` driver | no |
 | `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`) | no |

@@ -215,6 +215,15 @@ class Catalog(unittest.TestCase):
     def test_check(self):
         run = [str(self.work / "tools/catalog.py"), "check", "--tool", TOOL]
         self.assertIn("2 plugins", self.sh("python3", *run))
+        # One for a newer Solwind can't be tried with this one: said, not taken for a mistake
+        self.listing("HP/two", needs="999.0")
+        f = self.work / "HP/two/two.plugin.json"
+        f.write_text(f.read_text().replace('"lights"', '"brighter": 1, "lights"'))
+        self.push("for a newer Solwind")
+        out = self.sh("python3", *run)
+        self.assertIn("1 plugins", out)
+        self.assertIn("NOT TRIED, this Solwind is too old for them", out)
+        self.assertIn("HP/two", out)
         f = self.work / "HP/one/one.plugin.json"
         f.write_text(f.read_text().replace("led-mono", "LED!"))
         self.git("commit", "-qam", "a plugin that isn't valid")

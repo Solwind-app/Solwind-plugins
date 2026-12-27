@@ -185,15 +185,17 @@ def solwind_plugin(tool, home, *args):
 
 
 def read_by_solwind(tool, text, count):
-    """Solwind reads it as a whole or not at all: asked before anybody gets it."""
+    """Solwind reads it as a whole or not at all: asked before anybody gets it. The plugins this one is too old for."""
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d, JSON)
         f.write_bytes(text)
         r = solwind_plugin(tool, d, "--catalog", str(f), "list", "--json")
         if r.returncode != 0:
             stop(f"Solwind can't read this catalog: {r.stderr.strip()}")
-        if len(json.loads(r.stdout)["plugins"]) != count:
+        plugins = json.loads(r.stdout)["plugins"]
+        if len(plugins) != count:
             stop("Solwind leaves some of the plugins out (a kind it doesn't know?)")
+        return {p["id"] for p in plugins if p.get("needs")}
 
 
 def install_from(tool, tree, plugin):
@@ -210,12 +212,14 @@ def check(args):
     with tempfile.TemporaryDirectory() as d:
         tree = tree_of("HEAD", d)
         c = catalog(tree, "HEAD", None, REPOSITORY)
-        read_by_solwind(tool, json.dumps(c).encode(), len(c["plugins"]))
+        newer = read_by_solwind(tool, json.dumps(c).encode(), len(c["plugins"]))
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            failed = [f for f in pool.map(lambda p: install_from(tool, tree, p["id"]), c["plugins"]) if f]
+            failed = [f for f in pool.map(lambda p: install_from(tool, tree, p["id"]), [p for p in c["plugins"] if p["id"] not in newer]) if f]
     if failed:
         stop("\n".join(failed))
-    print(f"{len(c['plugins'])} plugins: listed, valid, installed into an empty home")
+    print(f"{len(c['plugins']) - len(newer)} plugins: listed, valid, installed into an empty home")
+    if newer:
+        print(f"NOT TRIED, this Solwind is too old for them (tools/ci.sh <folder> <a Solwind checkout> does): {', '.join(sorted(newer))}")
 
 
 def verified(text, signature, signers):

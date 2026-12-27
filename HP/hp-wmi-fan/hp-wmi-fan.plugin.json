@@ -2,13 +2,14 @@
     "solwind": 1,
     "id": "HP/hp-wmi-fan",
     "kind": "fan",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "module": "hp-wmi (hp-wmi-fan-and-backlight-control)",
     "priority": 60,
-    "description": "HP Victus and Omen fans through the hp-wmi driver's pwm1 and pwm2, without NBFC",
+    "description": "HP Victus and Omen fans through the hp-wmi driver's pwm1 and pwm2, on every board the driver has them for, without NBFC",
     "fan": {
         "trust": "writeTested",
         "testedBoards": ["8BBD"],
+        "driverKnowsBoards": true,
         "hwmon": { "name": "hp" },
         "mode": { "file": "pwm1_enable", "manual": 1, "auto": 2 },
         "fans": [
