@@ -138,6 +138,8 @@ def entries(tree):
         # The checksum says that Solwind's fan helper runs it (what it has is compared with it): not one for a fan service
         if "service" not in (plugin.get("fan") or {}):
             e["sha256"] = hashlib.sha256(plugin_file(tree / i).read_bytes()).hexdigest()
+        elif "needs" not in listing:
+            wrong.append(f"catalog/{i}.json: a plugin for a fan service needs \"needs\", at least 1.3.0 (with neither that nor a checksum Solwind takes it for a C++ one)")
         found.append(e)
     return found, wrong
 
