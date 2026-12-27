@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Solwind's plugin catalog: checks what this repository holds, and publishes it signed.
 
-  tools/catalog.py check                         every plugin has its listing, is valid and builds (HEAD; also the CI)
+  tools/catalog.py check                         every plugin has its listing, and is valid (HEAD; also the CI). One
+                                                 that needs a newer Solwind than the one it runs with is named, not tried
   tools/catalog.py publish --key <key.pub>       what is merged into main, signed, to the branch `catalog`
 
 The catalog is made from the plugins themselves (id, kind, description) and catalog/<Brand>/<name>.json (which laptops
@@ -84,10 +85,8 @@ def tree_of(ref, folder):
 # ---------- the catalog ----------
 
 def plugin_file(folder):
-    for f in (folder / f"{folder.name}.plugin.json", folder / "plugin.json.in"):
-        if f.is_file():
-            return f
-    return None
+    f = folder / f"{folder.name}.plugin.json"
+    return f if f.is_file() else None
 
 
 def are_drivers(drivers):
@@ -134,11 +133,13 @@ def entries(tree):
         elif "drivers" in listing["fits"] and not are_drivers(listing["fits"]["drivers"]):
             wrong.append(f"catalog/{i}.json: " 'drivers takes {"hwmon": "<name>", "files": ["<file>", ...]} (files optional) or {"path": "/sys/..."}')
         e = {"id": i, "kind": plugin.get("kind"), "description": plugin.get("description"), **listing}
-        if (tree / i / "CMakeLists.txt").exists() != (plugin_file(tree / i).name == "plugin.json.in"):
-            wrong.append(f"{i}: either one .plugin.json, or CMakeLists.txt with plugin.json.in and the sources")
-        elif plugin_file(tree / i).name != "plugin.json.in":
-            # A JSON plugin says so by its checksum: Solwind compares what the fan helper has with it
+        if extra := sorted(f.name for f in (tree / i).iterdir() if f != plugin_file(tree / i)):
+            wrong.append(f"{i}: a plugin is one file, its .plugin.json; not {', '.join(extra)}")
+        # The checksum says that Solwind's fan helper runs it (what it has is compared with it): not one for a fan service
+        if "service" not in (plugin.get("fan") or {}):
             e["sha256"] = hashlib.sha256(plugin_file(tree / i).read_bytes()).hexdigest()
+        elif "needs" not in listing:
+            wrong.append(f"catalog/{i}.json: a plugin for a fan service needs \"needs\", at least 1.3.0 (with neither that nor a checksum Solwind takes it for a C++ one)")
         found.append(e)
     return found, wrong
 
@@ -185,19 +186,21 @@ def solwind_plugin(tool, home, *args):
 
 
 def read_by_solwind(tool, text, count):
-    """Solwind reads it as a whole or not at all: asked before anybody gets it."""
+    """Solwind reads it as a whole or not at all: asked before anybody gets it. The plugins this one is too old for."""
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d, JSON)
         f.write_bytes(text)
         r = solwind_plugin(tool, d, "--catalog", str(f), "list", "--json")
         if r.returncode != 0:
             stop(f"Solwind can't read this catalog: {r.stderr.strip()}")
-        if len(json.loads(r.stdout)["plugins"]) != count:
+        plugins = json.loads(r.stdout)["plugins"]
+        if len(plugins) != count:
             stop("Solwind leaves some of the plugins out (a kind it doesn't know?)")
+        return {p["id"] for p in plugins if p.get("needs")}
 
 
 def install_from(tool, tree, plugin):
-    """Installs it into an empty home as a user would: a JSON plugin is checked, a C++ one built."""
+    """Installs it into an empty home as a user would, which checks it."""
     with tempfile.TemporaryDirectory() as home:
         r = solwind_plugin(tool, home, "install", "--source", str(tree), plugin)
         return None if r.returncode == 0 else f"{plugin}: {(r.stderr or r.stdout).strip()}"
@@ -210,12 +213,14 @@ def check(args):
     with tempfile.TemporaryDirectory() as d:
         tree = tree_of("HEAD", d)
         c = catalog(tree, "HEAD", None, REPOSITORY)
-        read_by_solwind(tool, json.dumps(c).encode(), len(c["plugins"]))
+        newer = read_by_solwind(tool, json.dumps(c).encode(), len(c["plugins"]))
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            failed = [f for f in pool.map(lambda p: install_from(tool, tree, p["id"]), c["plugins"]) if f]
+            failed = [f for f in pool.map(lambda p: install_from(tool, tree, p["id"]), [p for p in c["plugins"] if p["id"] not in newer]) if f]
     if failed:
         stop("\n".join(failed))
-    print(f"{len(c['plugins'])} plugins: listed, valid, installed into an empty home")
+    print(f"{len(c['plugins']) - len(newer)} plugins: listed, valid, installed into an empty home")
+    if newer:
+        print(f"NOT TRIED, this Solwind is too old for them (tools/ci.sh <folder> <a Solwind checkout> does): {', '.join(sorted(newer))}")
 
 
 def verified(text, signature, signers):
@@ -266,7 +271,7 @@ def ask(what):
         print(text)
         if diff:
             print(git(*DIFF, "--stat", *diff).decode().rstrip())
-    print("\nWhoever updates gets this on their laptop; the C++ ones run there as their user.")
+    print("\nWhoever updates gets this on their laptop.")
     while True:
         try:
             a = input("Type diff to read it, yes to sign and publish it: ").strip().lower()
@@ -297,7 +302,9 @@ def publish(args):
         print("Nothing new since the last one")
         return
     text = (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode()
-    read_by_solwind(tool, text, len(new["plugins"]))
+    newer = read_by_solwind(tool, text, len(new["plugins"]))
+    if newer:
+        print(f"For a newer Solwind than this one, so everybody with this one keeps the version it came with: {', '.join(sorted(newer))}")
     ask(what)
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d, JSON)

@@ -1,10 +1,12 @@
 {
+    "solwind": 1,
     "id": "NBFC/nbfc",
-    "brand": "NBFC",
-    "module": "nbfc_service (NBFC-Linux)",
     "kind": "fan",
-    "version": "1.0.0",
+    "version": "2.0.0",
+    "module": "nbfc_service (NBFC-Linux)",
     "priority": 50,
     "description": "Fans through NBFC-Linux (nbfc set); its service and laptop configs",
-    "sdk": "@SOLWIND_SDK_ID@"
+    "fan": {
+        "service": "nbfc"
+    }
 }

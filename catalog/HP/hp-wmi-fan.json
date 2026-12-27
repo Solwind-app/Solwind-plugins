@@ -1,11 +1,21 @@
 {
     "fits": {
-        "paths": [
-            "/sys/devices/platform/hp-wmi/hwmon"
+        "drivers": [
+            {
+                "hwmon": "hp",
+                "files": [
+                    "pwm1_enable",
+                    "pwm1",
+                    "pwm2",
+                    "fan1_input",
+                    "fan2_input"
+                ]
+            }
         ],
         "vendors": [
             "HP"
         ]
     },
-    "tested": "HP Victus 16-r0xxx (8BBD, driver patched for the board)"
+    "tested": "HP Victus 16-r0xxx (8BBD, driver patched for the board)",
+    "needs": "1.3.0"
 }

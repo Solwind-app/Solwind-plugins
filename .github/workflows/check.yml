@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 
-# A pull request builds somebody else's code: all it gets is this public repository, to read. No secrets are set here,
+# A pull request is somebody else's text: all it gets is this public repository, to read. No secrets are set here,
 # and the catalog is never signed or published from here (tools/catalog.py publish, on a maintainer's computer).
 permissions:
   contents: read

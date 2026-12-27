@@ -1,0 +1,14 @@
+{
+    "solwind": 1,
+    "id": "MSI/msi-ec-keyboard",
+    "kind": "keyboard",
+    "version": "2.0.0",
+    "module": "msi-ec (MControlSuite/msi-ec, not the official kernel's)",
+    "priority": 40,
+    "description": "MSI single-color keyboard light (msiacpi::kbd_backlight of the msi-ec module), brightness only",
+    "keyboard": {
+        "backend": "led-mono",
+        "lights": "named",
+        "name": "msiacpi::kbd_backlight"
+    }
+}

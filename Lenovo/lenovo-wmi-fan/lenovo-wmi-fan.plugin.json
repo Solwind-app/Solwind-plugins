@@ -2,18 +2,20 @@
     "solwind": 1,
     "id": "Lenovo/lenovo-wmi-fan",
     "kind": "fan",
-    "version": "0.1.0",
-    "module": "lenovo-wmi-other",
-    "description": "Lenovo Legion fans through the kernel's lenovo-wmi-other driver: a target in RPM. Never tried on a real laptop",
+    "version": "0.2.0",
+    "module": "lenovo-wmi-other (Linux 7.0 or newer)",
+    "description": "Lenovo Legion and other gaming laptops' fans through the kernel's lenovo-wmi-other driver: a target in RPM. Never tried on a real laptop",
     "fan": {
         "trust": "untested",
         "hwmon": { "name": "lenovo_wmi_other" },
         "zeroIsAutomatic": true,
         "fans": [
             { "name": "Fan 1", "pwm": "fan1_target", "rpm": "fan1_input" },
-            { "name": "Fan 2", "pwm": "fan2_target", "rpm": "fan2_input" }
+            { "name": "Fan 2", "pwm": "fan2_target", "rpm": "fan2_input", "optional": true },
+            { "name": "Fan 3", "pwm": "fan3_target", "rpm": "fan3_input", "optional": true },
+            { "name": "Fan 4", "pwm": "fan4_target", "rpm": "fan4_input", "optional": true }
         ],
-        "minPercent": 0,
+        "minPercent": 40,
         "configId": "Lenovo {board_name}",
         "conflicts": ["nbfc"]
     }

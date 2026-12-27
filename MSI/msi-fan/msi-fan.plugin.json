@@ -1,0 +1,19 @@
+{
+    "solwind": 1,
+    "id": "MSI/msi-fan",
+    "kind": "fan",
+    "version": "2.0.0",
+    "module": "msi-ec (MControlSuite/msi-ec, not the official kernel's)",
+    "priority": 65,
+    "description": "MSI max fan through the msi-ec module's cooler_boost: full speed or automatic, no speeds in between. Never tried on a real laptop",
+    "fan": {
+        "trust": "untested",
+        "platform": "msi-ec",
+        "zeroIsAutomatic": true,
+        "fans": [
+            { "name": "All fans", "pwm": "cooler_boost" }
+        ],
+        "configId": "MSI {board_name}",
+        "conflicts": ["nbfc"]
+    }
+}

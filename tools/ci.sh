@@ -2,7 +2,7 @@
 # What a pull request has to pass, here or on GitHub (as your user, not root):
 #   tools/ci.sh <work folder> [<Solwind checkout>]      without a checkout: the newest released Solwind, downloaded
 # The released one is what everybody who gets the plugins has; Solwind's main may already differ from it.
-# Builds solwind-plugin in the work folder, then lets it check and build every plugin of HEAD, and tries
+# Builds solwind-plugin in the work folder, then lets it check every plugin of HEAD, and tries
 # tools/catalog.py itself.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)

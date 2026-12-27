@@ -3,5 +3,6 @@
         "hwmon": [
             "asus_custom_fan_curve"
         ]
-    }
+    },
+    "needs": "1.3.0"
 }
