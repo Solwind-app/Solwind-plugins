@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "serial": 1798319749,
-  "date": "2026-12-26",
+  "serial": 1798339111,
+  "date": "2026-12-27",
   "repository": "https://github.com/Solwind-app/Solwind-plugins.git",
   "plugins": [
     {
@@ -136,9 +136,23 @@
       "fits": {
         "vendors": [
           "Micro-Star"
+        ],
+        "drivers": [
+          {
+            "hwmon": "msi_wmi_platform",
+            "files": [
+              "pwm1_enable",
+              "pwm2_enable",
+              "pwm1_auto_point1_pwm",
+              "pwm2_auto_point1_pwm"
+            ]
+          },
+          {
+            "path": "/sys/devices/platform/msi-ec/cooler_boost"
+          }
         ]
       },
-      "commit": "4f5aa8f380132731f0f8336c6cb7b9c780c802fc"
+      "commit": "f89546c25c134d7f68782d283b5bbd1481d49b68"
     },
     {
       "id": "NBFC/nbfc",
@@ -150,7 +164,7 @@
         ]
       },
       "tested": "HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config)",
-      "commit": "4f5aa8f380132731f0f8336c6cb7b9c780c802fc"
+      "commit": "7d442ba596a29890a47e3d2744d835e44585b730"
     },
     {
       "id": "OpenRGB/openrgb",
