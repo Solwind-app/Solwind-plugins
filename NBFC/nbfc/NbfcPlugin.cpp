@@ -47,30 +47,29 @@ QString NbfcPlugin::blockedReason(bool withHolding) const
 
 // ---------- speed commands ----------
 
-void NbfcPlugin::setPercent(int fan, int pct, Done done)
+// nbfc set <args>, queued under the key; done gets the first line of what it said if it failed
+void NbfcPlugin::set(const QString &key, const QStringList &args, const Done &done)
 {
-    m_mon.queue().enqueue(u"spd:%1"_s.arg(fan), { u"nbfc"_s, u"set"_s, u"-f"_s, QString::number(fan), u"-s"_s, QString::number(pct) },
-                          [done](int code, const QByteArray &out, const QByteArray &err) {
+    m_mon.queue().enqueue(key, QStringList{ u"nbfc"_s, u"set"_s } + args, [done](int code, const QByteArray &out, const QByteArray &err) {
         if (done) done(code == 0, code == 0 ? QString() : Nbfc::firstLine(QString::fromUtf8(err.isEmpty() ? out : err)));
     });
 }
 
+void NbfcPlugin::setPercent(int fan, int pct, Done done)
+{
+    set(u"spd:%1"_s.arg(fan), { u"-f"_s, QString::number(fan), u"-s"_s, QString::number(pct) }, done);
+}
+
 void NbfcPlugin::setAuto(int fan, Done done)
 {
-    const QStringList cmd = fan < 0 ? QStringList{ u"nbfc"_s, u"set"_s, u"-a"_s }
-                                    : QStringList{ u"nbfc"_s, u"set"_s, u"-f"_s, QString::number(fan), u"-a"_s };
-    m_mon.queue().enqueue(fan < 0 ? u"auto:all"_s : u"auto:%1"_s.arg(fan), cmd,
-                          [done](int code, const QByteArray &out, const QByteArray &err) {
-        if (done) done(code == 0, code == 0 ? QString() : Nbfc::firstLine(QString::fromUtf8(err.isEmpty() ? out : err)));
-    });
+    if (fan < 0) set(u"auto:all"_s, { u"-a"_s }, done);
+    else set(u"auto:%1"_s.arg(fan), { u"-f"_s, QString::number(fan), u"-a"_s }, done);
 }
 
 void NbfcPlugin::releaseAll(Done done)
 {
     // Key "": never replaced by a later command, runs after the speed commands already waiting
-    m_mon.queue().enqueue(QString(), { u"nbfc"_s, u"set"_s, u"-a"_s }, [done](int code, const QByteArray &out, const QByteArray &err) {
-        if (done) done(code == 0, code == 0 ? QString() : Nbfc::firstLine(QString::fromUtf8(err.isEmpty() ? out : err)));
-    });
+    set(QString(), { u"-a"_s }, done);
 }
 
 void NbfcPlugin::willRestoreFixedSpeeds(std::function<void(bool)> done)
@@ -139,7 +138,7 @@ void NbfcPlugin::handBackThen(const QStringList &args, std::function<void(int)> 
     };
     // Always, also when the last read shows them on auto: a speed may still be on its way, and in read-only mode NBFC
     // keeps and saves the targets too. Key "" runs after the speed commands already waiting.
-    if (running()) m_mon.queue().enqueue(QString(), { u"nbfc"_s, u"set"_s, u"-a"_s }, [act](int, const QByteArray &, const QByteArray &) { act(); });
+    if (running()) releaseAll([act](bool, const QString &) { act(); });
     else act();
 }
 

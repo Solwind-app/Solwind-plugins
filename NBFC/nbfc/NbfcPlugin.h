@@ -87,6 +87,7 @@ public:
     std::function<qint64()> now;                          // the clock (tests)
 
 private:
+    void set(const QString &key, const QStringList &args, const Done &done);
     void sudo(const QStringList &args, const QString &label, std::function<void(int code)> then = nullptr);
     void handBackThen(const QStringList &args, std::function<void(int code)> then = nullptr);
     void pumpAdmin();

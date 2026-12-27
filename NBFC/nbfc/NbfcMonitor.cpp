@@ -82,11 +82,10 @@ void NbfcMonitor::onStatus(quint64 seq, int code, const QByteArray &out, const Q
         qInfo("[solwind] nbfc status -a (exit %d):\n%s%s", code, out.constData(), err.constData());
     }
     m_statusSeq = seq;
-    const bool was = m_running;
     m_running = code == 0;
     // A running service went away: not reported while an admin action (restart, config) explains it or while
     // quitting, but afterwards if it didn't come back and the user didn't stop it
-    if (was && !m_running) m_lostPending = true;
+    if (wasRunning && !m_running) m_lostPending = true;
     if (m_running) m_lostPending = false;
     if (m_lostPending && !m_userStopped && !(lostHeld && lostHeld())) {
         m_lostPending = false;
@@ -100,7 +99,7 @@ void NbfcMonitor::onStatus(quint64 seq, int code, const QByteArray &out, const Q
         updateConfigId();
     }
     if (code == 0) {
-        if (!was) m_userStopped = false;              // only a service that came back clears "stopped by the user"
+        if (!wasRunning) m_userStopped = false;       // only a service that came back clears "stopped by the user"
         const Nbfc::Status st = Nbfc::parseStatus(QString::fromUtf8(out));
         // The config first: a switch must happen before these fans' settings are looked at
         if (!st.config.isEmpty()) {
