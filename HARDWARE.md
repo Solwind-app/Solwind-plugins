@@ -33,7 +33,7 @@ since 0.0.4. Both only on the boards in their own list:
 | 8BAA |  | yes | yes | yes | yes | yes |  |
 | 8BAB | OMEN 16-wf0xxx | yes | yes | yes | yes | yes |  |
 | 8BB3 | OMEN Transcend 16 | yes | yes | yes | yes | yes |  |
-| 8BBD | Victus 16-r0xxx (mine) |  |  |  |  |  | tested, with a module patched for it |
+| 8BBD | Victus 16-r0xxx (mine) |  |  |  |  |  | tested, with a module patched for it; see below |
 | 8BBE | Victus 16-r0xxx | yes | yes | yes | yes | yes |  |
 | 8BC2 | Victus 16-r0xxx | yes | yes | yes | yes | yes |  |
 | 8BCA | OMEN 16-xf0xxx | yes | yes | yes | yes | yes |  |
@@ -76,9 +76,13 @@ minutes, also under load:
 - 8C2F, 8DD0: fixed in the module's newest code (after 0.0.4). The kernel's fix for 8DD0 is [still waiting](https://patchwork.kernel.org/project/platform-driver-x86/patch/20261223211233.14444-1-siddharthashashwat@gmail.com/).
 - 8D2F: [reported with a patch](https://patchwork.kernel.org/project/platform-driver-x86/patch/20261210051943.20472-3/), 0 RPM up to 102 °C; no kernel has it yet.
 
-Solwind gives the fans back with that mode, so on these four boards the plugin only reads. Whether other boards do it too,
-nobody has said, and I haven't tried it under load on my 8BBD yet. For those, Solwind's fan helper watches fans it gave back
-for three minutes: standing still at 85 °C for 10 seconds, they run at 100 % until it is below 70 °C.
+Solwind gives the fans back with that mode, so on these four boards the plugin only reads.
+
+**My 8BBD does it too, so expect it on every board in the table.** Measured on 27 December 2026: after `solwind quit` both
+fans stood still for 124 seconds each time, and with a growing load the CPU reached 93 °C without them starting. No setting
+of the driver avoids it. That is why Solwind's fan helper watches the fans for three minutes after it gave them back:
+standing still at 75 °C for 5 seconds, they run at 100 % until it is below 60 °C. After quitting Solwind under load the fans
+can therefore stop and then get loud once or twice; then the firmware has them.
 
 - The lowest speed Solwind writes is 42 % of the board's top speed; the driver itself raises what is below its own table.
 - Not the module's 0.0.1 (August 2025): it shows the files on every board, and by its source, only reading `pwm1` divides by zero in the kernel on one without a fan table. 0.0.2 and 0.0.3 have no `pwm1`, so the plugin doesn't fit.
