@@ -70,7 +70,7 @@ Status parseStatus(const QString &txt)
         else if (has(u"critical")) fans[fan].critical = isTrue(v);
         else if (has(u"auto")) fans[fan].autoControl = isTrue(v);
     }
-    // N-8: the service's temperature, else the hottest fan's
+    // The service's temperature, else the hottest fan's
     if (!std::isfinite(res.temp)) {
         double m = NaN;
         for (const Fan &f : fans) if (std::isfinite(f.temp)) m = std::isfinite(m) ? std::max(m, f.temp) : f.temp;
@@ -150,7 +150,7 @@ std::optional<QString> selectedConfigId(const QByteArray &text, QString *why)
     const QJsonValue id = v->isObject() ? v->toObject().value(u"SelectedConfigId"_s) : QJsonValue();
     if (!js::truthy(id)) return QString();
     // An object can't go into the QML's string property (it threw: the id was kept). An array went in as garbage
-    // (measured: [1,2] -> "\u0001\u0002"); kept here too, on purpose (SPEC.md N-13 note).
+    // (measured: [1,2] -> "\u0001\u0002"); kept here too, on purpose.
     if (id.isObject() || id.isArray()) { if (why) *why = u"SelectedConfigId is not a name"_s; return std::nullopt; }
     return id.isString() ? id.toString() : js::toString(id);
 }

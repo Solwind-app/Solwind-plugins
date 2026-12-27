@@ -2,6 +2,20 @@
     "fits": {
         "vendors": [
             "Micro-Star"
+        ],
+        "drivers": [
+            {
+                "hwmon": "msi_wmi_platform",
+                "files": [
+                    "pwm1_enable",
+                    "pwm2_enable",
+                    "pwm1_auto_point1_pwm",
+                    "pwm2_auto_point1_pwm"
+                ]
+            },
+            {
+                "path": "/sys/devices/platform/msi-ec/cooler_boost"
+            }
         ]
     }
 }

@@ -48,7 +48,7 @@ void NbfcMonitor::setFast(bool on)
     if (m_timer.interval() != ms) m_timer.setInterval(ms);
 }
 
-// ---------- status (N-9..N-12, L-1..L-3) ----------
+// ---------- status ----------
 
 void NbfcMonitor::poll()
 {
@@ -142,7 +142,7 @@ void NbfcMonitor::updateConfigId()
     emit changed();
 }
 
-// ---------- /etc/nbfc/nbfc.json (N-13) ----------
+// ---------- /etc/nbfc/nbfc.json ----------
 
 void NbfcMonitor::watchNbfcJson()
 {
@@ -178,7 +178,7 @@ void NbfcMonitor::readNbfcJson()
     emit changed();
 }
 
-// ---------- config list (A-10) ----------
+// ---------- config list ----------
 
 void NbfcMonitor::loadConfigs()
 {
@@ -229,7 +229,7 @@ void NbfcMonitor::mergeConfigs()
     emit changed();
 }
 
-// ---------- the selected config's curves (A-12) ----------
+// ---------- the selected config's curves ----------
 
 void NbfcMonitor::loadConfigCurves()
 {
@@ -252,7 +252,7 @@ void NbfcMonitor::loadConfigCurves()
     emit changed();
 }
 
-// ---------- start on boot (A-8), recommendations (A-11) ----------
+// ---------- start on boot, recommendations ----------
 
 void NbfcMonitor::refreshBoot()
 {

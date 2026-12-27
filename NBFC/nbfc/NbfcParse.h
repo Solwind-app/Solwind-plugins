@@ -9,8 +9,7 @@
 #include <limits>
 #include <optional>
 
-// Pure functions of services/Nbfc.qml, ported rule by rule (SPEC.md N-1..N-8, A-10..A-12, Q-5) and checked against
-// the QML with .dev/phase2diff.sh.
+// Pure functions, ported rule by rule from the QML app of Solwind 0.5 and checked against it.
 namespace Nbfc {
 
 constexpr double NaN = std::numeric_limits<double>::quiet_NaN();
@@ -26,7 +25,7 @@ struct FanStatus {
 
 struct Status {
     std::optional<bool> readOnly;         // only if the output said
-    double temp = NaN;                    // the service's temperature (N-8 fills it from the fans if missing)
+    double temp = NaN;                    // the service's temperature (filled from the fans if missing)
     QList<FanStatus> fans;
     QString config;                       // "Selected Config Name" ("" if not reported)
 };
@@ -49,16 +48,16 @@ QStringList lines(const QString &s);
 // true|yes|on|enabled|1 at the start, any case
 bool isTrue(const QString &v);
 
-// `nbfc status -a` (N-1..N-7), then N-8's temperature rule
+// `nbfc status -a`, then the temperature rule above
 Status parseStatus(const QString &txt);
 
-// One fan's TemperatureThresholds as a curve (A-12); nullopt = no usable table. `thrown` is set where the QML
+// One fan's TemperatureThresholds as a curve; nullopt = no usable table. `thrown` is set where the QML
 // threw a TypeError (a null row): the caller then has no curves at all, as the QML's try/catch gave [].
 std::optional<ConfigCurve> toCurve(const QJsonValue &thresholds, bool *thrown);
 // The config file's text -> one entry per FanConfigurations item (nullopt = no table); [] if it can't be used
 QList<std::optional<ConfigCurve>> configCurves(const QByteArray &fileText);
 
-// The config list (A-10): the folders' list if not empty, else `nbfc config -l`'s; the selected ones always in;
+// The config list: the folders' list if not empty, else `nbfc config -l`'s; the selected ones always in;
 // de-duplicated, sorted the way the QML did (localeCompare, QV4's sort)
 QStringList mergeConfigs(const QStringList &fromDirs, const QStringList &fromCli, const QString &configId,
                          const QString &fileConfigId);
@@ -67,7 +66,7 @@ QStringList mergeConfigs(const QStringList &fromDirs, const QStringList &fromCli
 std::optional<QString> selectedConfigId(const QByteArray &text, QString *why = nullptr);
 // `nbfc config -l 2>&1`: its lines without usage/error/warning ones
 QStringList parseConfigList(const QString &out);
-// `nbfc config -r` (A-11): the known configs it names, in its order
+// `nbfc config -r`: the known configs it names, in its order
 QStringList matchRecommendations(const QString &out, const QStringList &known);
 
 } // namespace Nbfc

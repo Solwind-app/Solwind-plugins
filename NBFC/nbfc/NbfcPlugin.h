@@ -11,11 +11,11 @@
 
 // NBFC-Linux as a fan plugin: the read side (NbfcMonitor) plus speed commands (`nbfc set`, no root needed) and the
 // service actions that need root (`pkexec nbfc start|stop|restart|config`, `pkexec systemctl enable|disable`).
-// Ports services/Nbfc.qml (SPEC.md Q-1..Q-5, A-1..A-9, L-1..L-3, QT-3). Trust: WriteTested - the QML app has
+// The same rules as the QML app of Solwind 0.5. Trust: WriteTested - the QML app has
 // written NBFC speeds on the dev machine since 0.1.
 //
 // NBFC keeps target speeds and saves them when it stops, then sets them again at its next start - also in read-only
-// mode, also for a new config by fan number (SPEC.md A-3). So before stopping NBFC or switching its config every fan
+// mode, also for a new config by fan number. So before stopping NBFC or switching its config every fan
 // goes back to automatic, and nothing is written until that action has finished (holding()).
 class NbfcPlugin : public FanPlugin, public FanService
 {
@@ -60,7 +60,7 @@ public:
 
     QString blockedReason(bool withHolding = true) const override;
 
-    // ---------- FanService: service actions (A-4..A-9): run through pkexec, one after another, no time limit ----------
+    // ---------- FanService: service actions: run through pkexec, one after another, no time limit ----------
     void startService() override;
     void stopService() override;
     void restartService(bool readOnly) override;
@@ -81,7 +81,7 @@ public:
     QList<std::optional<Curve>> configCurves() const override;
     QStringList recommended() const override { return m_mon.recommended(); }
 
-    // Set while quitting (L-2: a lost service isn't reported then)
+    // Set while quitting (a lost service isn't reported then)
     void setQuitting(bool on) override { m_quitting = on; }
 
     std::function<qint64()> now;                          // the clock (tests)

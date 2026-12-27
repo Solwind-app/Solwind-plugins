@@ -146,8 +146,8 @@ QString MsiFan::blockedReason(bool withHolding) const
 {
     Q_UNUSED(withHolding)
     if (!m_found.found()) return m_host.t(u"No MSI fan driver here"_s);
-    if (m_nbfc) return m_host.t(u"The NBFC service is running and drives these fans too. Stop it first: sudo nbfc stop"_s);
     if (!m_writable) return m_host.t(u"Solwind writes fans only through its fan helper now, which can't write MSI fans yet"_s);
+    if (m_nbfc) return m_host.t(u"The NBFC service is running and drives these fans too. Stop it first: sudo nbfc stop"_s);
     // Without the factory curves there would be no way back to them
     if (!m_found.curves.isEmpty() && (m_factory[0].isEmpty() || m_factory[1].isEmpty()))
         return m_host.t(u"The fan curves couldn't be read"_s);
@@ -242,6 +242,12 @@ void MsiFan::setAuto(int fan, Done done)
 
 void MsiFan::releaseAll(Done done)
 {
+    // Files that can't be written are no failure while nothing of ours is in them: there is nothing to give back
+    if (!m_writable && !m_ours[0] && !m_ours[1] && !m_boost && m_mode != 1) {
+        m_pct = { -1, -1 };
+        finish(done, QString());
+        return;
+    }
     change([&] { m_pct = { -1, -1 }; }, done);
 }
 
