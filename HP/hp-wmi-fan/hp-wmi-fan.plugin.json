@@ -3,7 +3,7 @@
     "id": "HP/hp-wmi-fan",
     "kind": "fan",
     "version": "1.1.0",
-    "module": "hp-wmi (hp-wmi-fan-and-backlight-control)",
+    "module": "hp-wmi (Linux 7.3 or newer, or hp-wmi-fan-and-backlight-control)",
     "priority": 60,
     "description": "HP Victus and Omen fans through the hp-wmi driver's pwm1 and pwm2, on every board the driver has them for, without NBFC",
     "fan": {

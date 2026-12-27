@@ -35,7 +35,8 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
    everything in it.
 
 2. Open a pull request and fill in the form. A check builds every plugin and reads the new list with the newest released
-   Solwind; the same on your computer: `tools/ci.sh ~/solwind-ci` (against a Solwind checkout of yours:
+   Solwind (one that `needs` a newer Solwind can't be tried by it, and the check says so: try that one against a Solwind
+   checkout); the same on your computer: `tools/ci.sh ~/solwind-ci` (against a Solwind checkout of yours:
    `tools/ci.sh ~/solwind-ci <folder>`).
 
 3. A maintainer reads it and approves it: nothing outside the driver's files is written, the lowest speed is safe, every

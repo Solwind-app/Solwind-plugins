@@ -6,7 +6,9 @@
                 "files": [
                     "pwm1_enable",
                     "pwm1",
-                    "pwm2"
+                    "pwm2",
+                    "fan1_input",
+                    "fan2_input"
                 ]
             }
         ],

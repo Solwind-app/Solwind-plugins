@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Solwind's plugin catalog: checks what this repository holds, and publishes it signed.
 
-  tools/catalog.py check                         every plugin has its listing, is valid and builds (HEAD; also the CI)
+  tools/catalog.py check                         every plugin has its listing, is valid and builds (HEAD; also the CI). One
+                                                 that needs a newer Solwind than the one it runs with is named, not tried
   tools/catalog.py publish --key <key.pub>       what is merged into main, signed, to the branch `catalog`
 
 The catalog is made from the plugins themselves (id, kind, description) and catalog/<Brand>/<name>.json (which laptops
@@ -301,7 +302,9 @@ def publish(args):
         print("Nothing new since the last one")
         return
     text = (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode()
-    read_by_solwind(tool, text, len(new["plugins"]))
+    newer = read_by_solwind(tool, text, len(new["plugins"]))
+    if newer:
+        print(f"For a newer Solwind than this one, so everybody with this one keeps the version it came with: {', '.join(sorted(newer))}")
     ask(what)
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d, JSON)
