@@ -18,7 +18,7 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `ASUS/asus-fan-curve` | ASUS fans through the kernel's custom fan curves (`asus_custom_fan_curve`): automatic or full speed for now | no |
 | `Lenovo/lenovo-wmi-fan` | Lenovo Legion fans through the kernel's `lenovo-wmi-other` driver (Linux 7.0 or newer) | no |
 | `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`, Linux 6.16 or newer) | no |
-| `MSI/msi-fan` | MSI fans at full speed (`cooler_boost`) for max fan and the safety limit; no speeds in between. Needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's | no |
+| `MSI/msi-fan` | MSI max fan (`cooler_boost`): full speed or automatic, no speeds in between and no safety limit of Solwind's. Needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's | no |
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx |
 | `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (same module, 0.0.3 or newer) | no |
@@ -26,7 +26,7 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, through [OpenRGB](https://openrgb.org): one color and brightness. Start OpenRGB's server yourself; Solwind never does | no (tested against a fake server only) |
 
-"Tested: no" means that Solwind only reads the fans until you try it: `solwind plugin test`.
+A fan plugin with "Tested: no" only reads the fans until you try it: `solwind helper install <name>`, then `solwind helper test <name>`.
 
 ## Writing one
 

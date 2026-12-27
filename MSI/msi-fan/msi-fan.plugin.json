@@ -5,7 +5,7 @@
     "version": "2.0.0",
     "module": "msi-ec (MControlSuite/msi-ec, not the official kernel's)",
     "priority": 65,
-    "description": "MSI fans at full speed through the msi-ec module's cooler_boost: max fan and the safety limit, no speeds in between. Never tried on a real laptop",
+    "description": "MSI max fan through the msi-ec module's cooler_boost: full speed or automatic, no speeds in between. Never tried on a real laptop",
     "fan": {
         "trust": "untested",
         "platform": "msi-ec",

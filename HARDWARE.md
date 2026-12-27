@@ -12,7 +12,7 @@ Your board: `cat /sys/class/dmi/id/board_name`. What fits this laptop: `solwind 
 | ASUS ROG, TUF | [`ASUS/asus-fan-curve`](#asus-fans) | brightness: your desktop already does it. RGB: [OpenRGB](#openrgb) or asusctl |
 | Lenovo Legion, LOQ | [`Lenovo/lenovo-wmi-fan`](#lenovo-fans) | RGB: [OpenRGB](#openrgb) |
 | Alienware, Dell G | [`Alienware/alienware-fan-boost`](#alienware-and-dell-g-fans) | RGB: [OpenRGB](#openrgb) |
-| MSI | [`MSI/msi-fan`](#msi) (full speed only) | [`MSI/msi-ec-keyboard`](#msi), RGB: [OpenRGB](#openrgb) |
+| MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi), RGB: [OpenRGB](#openrgb) |
 | Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
 
 ## HP fans
@@ -81,6 +81,7 @@ nobody has said, and I haven't tried it under load on my 8BBD yet. For those, So
 for three minutes: standing still at 85 °C for 10 seconds, they run at 100 % until it is below 70 °C.
 
 - The lowest speed Solwind writes is 42 % of the board's top speed; the driver itself raises what is below its own table.
+- Not the module's 0.0.1 (August 2025): it shows the files on every board, and by its source, only reading `pwm1` divides by zero in the kernel on one without a fan table. 0.0.2 and 0.0.3 have no `pwm1`, so the plugin doesn't fit.
 - 8E5F takes speeds and ignores them ([issue 9](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/issues/9)); neither list has it.
 - Older OMEN and Victus boards not in the table have no speeds in either driver: NBFC, if it has a config.
 
@@ -133,7 +134,7 @@ Alienware 16 Area-51, 16X Aurora, 18 Area-51, 16 Aurora, Area-51m, m15, m16 R1, 
 Both plugins need the module [msi-ec](https://github.com/MControlSuite/msi-ec), built by yourself or from DKMS. The msi-ec in
 the official kernel only knows the battery limits, and its `msi_wmi_platform` only reads fan speeds.
 
-- `MSI/msi-fan` uses `cooler_boost`: max fan and Solwind's safety limit work, speeds in between don't exist there. Fan curves for MSI are [a patch](https://patchwork.kernel.org/project/platform-driver-x86/cover/20250511204427.327558-1-lkml@antheas.dev/) that no official kernel has, and on laptops it doesn't bring the factory curve back.
+- `MSI/msi-fan` uses `cooler_boost`: only max fan works. There are no speeds in between, and Solwind's safety limit doesn't act on fans that are on automatic. Fan curves for MSI are [a patch](https://patchwork.kernel.org/project/platform-driver-x86/cover/20250511204427.327558-1-lkml@antheas.dev/) that no official kernel has, and on laptops it doesn't bring the factory curve back.
 - `MSI/msi-ec-keyboard` is the brightness of single-color keyboards, 0 to 3. On some RGB models the light is there and does nothing ([677](https://github.com/MControlSuite/msi-ec/issues/677)).
 
 The module goes by the firmware's name (182 of them). All have `cooler_boost`; 106 have the keyboard light:
