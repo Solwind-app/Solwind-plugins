@@ -19,8 +19,17 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
 
    `fits` is how `solwind plugins` says it fits a laptop. Every kind listed must match one of its entries: `vendors`
    (in `/sys/class/dmi/id/sys_vendor`, any case), `paths` (exists under `/sys/`), `programs` (on PATH), `hwmon`
-   (a driver's name in `/sys/class/hwmon/*/name`), `leds` (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`). The name and description come from the
-   plugin itself. Raise its `version` when you change it.
+   (a driver's name in `/sys/class/hwmon/*/name`), `leds` (`[{"name": "<light, * allowed>", "driver": "<its driver, optional>"}]`),
+   `drivers` (below). The name and description come from the plugin itself. Raise its `version` when you change it.
+
+   `drivers` is for a plugin that runs with one driver or another, or whose driver has the files it needs only in some
+   kernels. Each entry is a `hwmon` name with the `files` that must be in its folder (optional), or a `path` under `/sys/`:
+
+   ```json
+   "drivers": [ { "hwmon": "<a driver's name>", "files": ["pwm1_enable", "<another file>"] }, { "path": "/sys/devices/platform/<the other driver's file>" } ]
+   ```
+
+   Solwind 1.2.0 doesn't know `drivers`: it goes by the other kinds, and where they match it doesn't say whether the plugin fits.
 
    Only plain text files: no binaries, links, `.gitattributes` or invisible characters. Whoever approves it has to see
    everything in it.

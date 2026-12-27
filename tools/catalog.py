@@ -29,7 +29,7 @@ REPOSITORY = "https://github.com/Solwind-app/Solwind-plugins.git"
 BRANCH, JSON, SIGNATURE = "catalog", "catalog.json", "catalog.json.sig"
 PURPOSE, SIGNER = "plugin-catalog@solwind", "catalog@solwind"
 LISTING_KEYS = {"fits", "tested", "needs"}
-FITS_KEYS = {"programs", "paths", "vendors", "hwmon", "leds"}
+FITS_KEYS = {"programs", "paths", "vendors", "hwmon", "leds", "drivers"}
 
 
 def stop(message):
@@ -90,6 +90,25 @@ def plugin_file(folder):
     return None
 
 
+def are_drivers(drivers):
+    """fits.drivers, by the rule of parseDriver in Solwind's backend/src/cli/Catalog.cpp. Here too, because the Solwind
+    asked below may be one that doesn't know them (1.2.0) and leaves them unread, and a later one uses none of a catalog
+    with a wrong one in it."""
+    def name(s):
+        return isinstance(s, str) and s != "" and "/" not in s
+
+    def driver(d):
+        if not isinstance(d, dict):
+            return False
+        if "path" in d:
+            return len(d) == 1 and isinstance(d["path"], str) and d["path"].startswith("/sys/") and ".." not in d["path"]
+        return d.keys() <= {"hwmon", "files"} and name(d.get("hwmon")) and ("files" not in d or some(d["files"], name))
+
+    def some(v, ok):
+        return isinstance(v, list) and v != [] and all(map(ok, v))
+    return some(drivers, driver)
+
+
 def entries(tree):
     """[the catalog's entries without their commits], [what is wrong]"""
     wrong, found = [], []
@@ -112,6 +131,8 @@ def entries(tree):
             wrong.append(f"catalog/{i}.json: takes fits (needed), tested and needs, nothing else")
         elif not isinstance(listing["fits"], dict) or listing["fits"].keys() - FITS_KEYS:
             wrong.append(f"catalog/{i}.json: fits takes {', '.join(sorted(FITS_KEYS))}")
+        elif "drivers" in listing["fits"] and not are_drivers(listing["fits"]["drivers"]):
+            wrong.append(f"catalog/{i}.json: " 'drivers takes {"hwmon": "<name>", "files": ["<file>", ...]} (files optional) or {"path": "/sys/..."}')
         e = {"id": i, "kind": plugin.get("kind"), "description": plugin.get("description"), **listing}
         if (tree / i / "CMakeLists.txt").exists() != (plugin_file(tree / i).name == "plugin.json.in"):
             wrong.append(f"{i}: either one .plugin.json, or CMakeLists.txt with plugin.json.in and the sources")

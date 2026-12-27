@@ -137,7 +137,7 @@ class Catalog(unittest.TestCase):
         self.assertIn("Solwind can't read this catalog", self.publish(code=1))
         self.listing("HP/four", fits={"vendor": ["HP"]})
         self.push("a kind of fits that isn't one")
-        self.assertIn("fits takes hwmon, leds, paths, programs, vendors", self.publish(code=1))
+        self.assertIn("fits takes drivers, hwmon, leds, paths, programs, vendors", self.publish(code=1))
         self.listing("HP/four", run="x")
         self.push("a key that isn't one")
         self.assertIn("nothing else", self.publish(code=1))
@@ -145,6 +145,20 @@ class Catalog(unittest.TestCase):
         self.push("no listing")
         self.assertIn("HP/four: no catalog/HP/four.json", self.publish(code=1))
         self.assertEqual(server(), "")
+
+    def test_drivers(self):
+        """Checked here: a Solwind that doesn't know them yet leaves them unread, a later one would refuse the whole catalog"""
+        fine = {"hwmon": "a_driver", "files": ["pwm1_enable"]}
+        for wrong in ({}, [], fine, ["a_driver"], [{}], [{"hwmon": ""}], [{"hwmon": "a/b"}], [{"hwmon": 1}], [{"files": ["x"]}],
+                      [{**fine, "files": []}], [{**fine, "files": "x"}], [{**fine, "files": ["../x"]}], [{**fine, "run": "x"}],
+                      [{"path": "/etc/passwd"}], [{"path": "/sys/../etc"}], [{"path": "/sys/x", "files": ["y"]}], [fine, {"path": 1}]):
+            self.listing("HP/one", fits={"drivers": wrong})
+            self.push(f"wrong: {wrong}")
+            self.assertIn("catalog/HP/one.json: drivers takes", self.publish(code=1), wrong)
+        self.listing("HP/one", fits={"drivers": [fine, {"hwmon": "another"}, {"path": "/sys/devices/platform/x"}]})
+        self.push("right")
+        self.assertIn("new      HP/one", self.publish())
+        self.assertIn("HP/one", self.client("list"))
 
     def test_everything_is_shown(self):
         self.plugin("Acer/new", tested="on nothing", needs="1.0.0")
