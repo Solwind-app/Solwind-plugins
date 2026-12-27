@@ -18,6 +18,7 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `ASUS/asus-fan-curve` | ASUS fans through the kernel's custom fan curves (`asus_custom_fan_curve`): automatic or full speed for now | no |
 | `Lenovo/lenovo-wmi-fan` | Lenovo Legion fans through the kernel's `lenovo-wmi-other` driver (Linux 7.0 or newer) | no |
 | `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`, Linux 6.16 or newer) | no |
+| `Acer/acer-wmi-fan` | Acer Nitro and Predator fans through the kernel's `acer-wmi` (Linux 6.19 or newer), on [the models it lists](HARDWARE.md#acer-fans): automatic or full speed for now | no |
 | `MSI/msi-fan` | MSI max fan (`cooler_boost`): full speed or automatic, no speeds in between and no safety limit of Solwind's. Needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's | no |
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config) |
 | `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx (8BBD), module 0.0.4 |

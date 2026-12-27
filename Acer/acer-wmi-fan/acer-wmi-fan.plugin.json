@@ -1,0 +1,22 @@
+{
+    "solwind": 1,
+    "id": "Acer/acer-wmi-fan",
+    "kind": "fan",
+    "version": "0.1.0",
+    "module": "acer-wmi (Linux 6.19 or newer)",
+    "description": "Acer Nitro and Predator fans through the kernel's acer-wmi driver's pwm1 and pwm2, on the models it has them for: automatic or full speed for now. Never tried on a real laptop",
+    "fan": {
+        "trust": "untested",
+        "hwmon": { "name": "acer" },
+        "mode": { "file": "pwm{n}_enable", "manual": 1, "auto": 2 },
+        "fans": [
+            { "name": "CPU Fan", "pwm": "pwm1", "rpm": "fan1_input" },
+            { "name": "GPU Fan", "pwm": "pwm2", "rpm": "fan2_input", "optional": true }
+        ],
+        "pwmMax": 255,
+        "minPercent": 100,
+        "temperature": "cpu",
+        "configId": "Acer {board_name}",
+        "conflicts": ["nbfc"]
+    }
+}

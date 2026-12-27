@@ -13,7 +13,8 @@ Your board: `cat /sys/class/dmi/id/board_name`. What fits this laptop: `solwind 
 | Lenovo Legion, LOQ | [`Lenovo/lenovo-wmi-fan`](#lenovo-fans) | RGB: [OpenRGB](#openrgb) |
 | Alienware, Dell G | [`Alienware/alienware-fan-boost`](#alienware-and-dell-g-fans) | RGB: [OpenRGB](#openrgb) |
 | MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi), RGB: [OpenRGB](#openrgb) |
-| Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
+| Acer Nitro, Predator | [`Acer/acer-wmi-fan`](#acer-fans) on the models below, else NBFC | Nitro: [OpenRGB](#openrgb) |
+| Other Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
 
 ## HP fans
 
@@ -121,6 +122,30 @@ firmware says which fans take a speed, and their lowest and highest.
 - The kernel's documentation says settings of this interface count only in the *custom* power profile. Whether the fans need it, nobody has said. If a speed does nothing, try that profile.
 - It never goes below 40 % of the fan's top speed: the driver takes speeds so low that the fan stops.
 - [LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux) is another driver, and no plugin here uses it on purpose: on many models its curves are levels 1 to 10, and a wrong value has [turned laptops off](https://github.com/johnfanv2/LenovoLegionLinux/blob/main/docs/known-issues.md).
+
+## Acer fans
+
+`Acer/acer-wmi-fan` needs the kernel's `acer-wmi` with `pwm1` and `pwm1_enable`. The driver has them only on the models in
+its own list, by the product name (`cat /sys/class/dmi/id/product_name`):
+
+| Model | Since |
+|---|---|
+| Nitro AN515-58 | [Linux 6.19](https://github.com/torvalds/linux/blob/v6.19/drivers/platform/x86/acer-wmi.c) |
+| Predator PH16-72 | Linux 6.19 |
+| Predator PHN16-72 | Linux 6.19 |
+| Predator PT14-51 | Linux 6.19 |
+| Nitro AN16-41 | [Linux 7.4](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L684-L692) |
+| Nitro ANV15-51 | Linux 7.4 |
+
+The list is [here](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L684-L773), what each model gets [here](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L465-L501). **Nobody has run the plugin on any of them.**
+
+- The hwmon is [`acer`](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L3168-L3171). `pwm1` and `fan1_input` are the CPU fan, `pwm2` and `fan2_input` [the GPU fan](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L2970-L2978). A fan the firmware doesn't report [has no files](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L2980-L3011).
+- A speed is [0 to 255](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L3092-L3097), which the driver turns into the firmware's percent. Each fan has [its own mode](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L3098-L3115): 0 turbo (full speed, a mode of its own), 1 manual, 2 automatic.
+- `minPercent` is 100, so for now it is automatic or full speed: no source says which lower speed is safe. If you own one, measure yours and tell me.
+- The driver has no watchdog, and doesn't touch the fan mode [at sleep, shutdown or unload](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L2862-L2932). What the firmware does when it gets the fans back on automatic isn't in the code.
+- **The turbo key of the three Predators** [writes the fan mode itself](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L2107-L2147) ([when](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/acer-wmi.c#L2575-L2584)): turbo, and automatic when pressed again. By Solwind's code (not tried): while it drives a fan it writes its speed again within seconds, so that fan stays on Solwind's setting; the rest of turbo (light, overclock) stays. With the fans on automatic, turbo takes them and Solwind shows them as automatic. Once Solwind may write, quitting it, sleeping or choosing Auto there puts them back on automatic, also out of turbo.
+- AN515-58: one report ([a patch not yet accepted](https://patchwork.kernel.org/project/platform-driver-x86/patch/CACy5qBZiR8DptHM+c2M+0nB8o+wRXZwNEJ2nKPv5SQ+4haRB8A@mail.gmail.com/)) says that after hibernation, fan mode writes succeed and do nothing until `fan1_input` is read once. If full speed has no effect after waking up, that may be it.
+- Other Acer laptops: the driver has no speeds for them. NBFC, if it has a config.
 
 ## Alienware and Dell G fans
 
