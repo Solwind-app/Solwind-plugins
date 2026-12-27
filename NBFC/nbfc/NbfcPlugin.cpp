@@ -30,7 +30,7 @@ void NbfcPlugin::syncFans()
 }
 
 // While an admin action runs and for a few seconds after it, NBFC may stop and start: that is not reported as
-// "stopped unexpectedly" or "could not set the speed" (A-2). A clock jump back doesn't stretch it.
+// "stopped unexpectedly" or "could not set the speed". A clock jump back doesn't stretch it.
 bool NbfcPlugin::quiet() const
 {
     const qint64 left = m_adminQuietUntil - now();
@@ -45,7 +45,7 @@ QString NbfcPlugin::blockedReason(bool withHolding) const
     return QString();
 }
 
-// ---------- speed commands (Q-1, Q-2; keys as in Nbfc.qml) ----------
+// ---------- speed commands ----------
 
 void NbfcPlugin::setPercent(int fan, int pct, Done done)
 {
@@ -76,7 +76,7 @@ void NbfcPlugin::releaseAll(Done done)
 void NbfcPlugin::willRestoreFixedSpeeds(std::function<void(bool)> done)
 {
     // NBFC saved its targets when it stopped and sets them again at its next start (/var/lib/nbfc/state.json):
-    // (JSON.parse(out).TargetFanSpeeds || []).some(v => Number(v) >= 0); unreadable -> false (QT-3)
+    // (JSON.parse(out).TargetFanSpeeds || []).some(v => Number(v) >= 0); unreadable -> false
     QFile f(m_paths.nbfc(u"/var/lib/nbfc/state.json"_s));
     bool fixed = false;
     if (f.open(QIODevice::ReadOnly)) {
@@ -90,7 +90,7 @@ void NbfcPlugin::willRestoreFixedSpeeds(std::function<void(bool)> done)
     QTimer::singleShot(0, this, [done, fixed] { done(fixed); });
 }
 
-// ---------- admin actions (A-1..A-9) ----------
+// ---------- admin actions ----------
 
 void NbfcPlugin::setMessage(const QString &text, bool error)
 {
