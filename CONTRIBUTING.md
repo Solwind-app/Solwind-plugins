@@ -5,7 +5,7 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
 1. Fork this repository. Add the plugin, and one small file that says which laptops it is for:
 
    ```
-   <Brand>/<name>/<name>.plugin.json     the plugin (a C++ one: CMakeLists.txt, plugin.json.in, its sources)
+   <Brand>/<name>/<name>.plugin.json     the plugin, nothing else in its folder
    catalog/<Brand>/<name>.json           its place in the catalog
    ```
 
@@ -13,7 +13,7 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
    {
        "fits": { "vendors": ["<part of sys_vendor>"], "paths": ["/sys/devices/platform/<the driver's device>"] },
        "tested": "<the model it was tested on; leave it out if nobody did>",
-       "needs": "<the oldest Solwind it works with, 1.2.0; leave it out for any>"
+       "needs": "<the oldest Solwind it works with, like 1.3.0; leave it out for any>"
    }
    ```
 
@@ -31,10 +31,12 @@ How to write and try one is in Solwind's [docs/PLUGINS.md](https://github.com/So
 
    Solwind 1.2.0 doesn't know `drivers`: it goes by the other kinds, and where they match it doesn't say whether the plugin fits.
 
+   Add its driver and boards to [HARDWARE.md](HARDWARE.md) too, with links to where you know them from.
+
    Only plain text files: no binaries, links, `.gitattributes` or invisible characters. Whoever approves it has to see
    everything in it.
 
-2. Open a pull request and fill in the form. A check builds every plugin and reads the new list with the newest released
+2. Open a pull request and fill in the form. A check reads every plugin and the new list with the newest released
    Solwind (one that `needs` a newer Solwind can't be tried by it, and the check says so: try that one against a Solwind
    checkout); the same on your computer: `tools/ci.sh ~/solwind-ci` (against a Solwind checkout of yours:
    `tools/ci.sh ~/solwind-ci <folder>`).
@@ -49,8 +51,8 @@ An untested plugin is welcome: it only reads until someone tests it.
 
 # For maintainers
 
-**Approving.** Read the whole change. A C++ plugin runs on people's laptops as their user, and its CMakeLists.txt runs
-while it is built. `.github/CODEOWNERS` lists who can approve; GitHub doesn't let anybody approve their own pull request.
+**Approving.** Read the whole change. A plugin has no code, but it says which files get which values, and for fans it is root's
+helper that writes them. `.github/CODEOWNERS` lists who can approve; GitHub doesn't let anybody approve their own pull request.
 
 **Publishing.** Merging alone gives nothing to anybody. On your own computer, with Solwind installed:
 

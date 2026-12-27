@@ -2,8 +2,8 @@
     "solwind": 1,
     "id": "Alienware/alienware-fan-boost",
     "kind": "fan",
-    "version": "0.1.0",
-    "module": "alienware-wmi",
+    "version": "0.2.0",
+    "module": "alienware-wmi (Linux 6.16 or newer)",
     "description": "Alienware / Dell G fans through the kernel's alienware-wmi driver: a boost added to the firmware's own speed. Never tried on a real laptop",
     "fan": {
         "trust": "untested",
@@ -11,7 +11,11 @@
         "zeroIsAutomatic": true,
         "fans": [
             { "name": "Fan 1", "pwm": "fan1_boost", "rpm": "fan1_input" },
-            { "name": "Fan 2", "pwm": "fan2_boost", "rpm": "fan2_input" }
+            { "name": "Fan 2", "pwm": "fan2_boost", "rpm": "fan2_input", "optional": true },
+            { "name": "Fan 3", "pwm": "fan3_boost", "rpm": "fan3_input", "optional": true },
+            { "name": "Fan 4", "pwm": "fan4_boost", "rpm": "fan4_input", "optional": true },
+            { "name": "Fan 5", "pwm": "fan5_boost", "rpm": "fan5_input", "optional": true },
+            { "name": "Fan 6", "pwm": "fan6_boost", "rpm": "fan6_input", "optional": true }
         ],
         "pwmMax": 255,
         "minPercent": 0,

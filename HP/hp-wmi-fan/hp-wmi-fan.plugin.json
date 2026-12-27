@@ -10,6 +10,7 @@
         "trust": "writeTested",
         "testedBoards": ["8BBD"],
         "driverKnowsBoards": true,
+        "unsafeBoards": ["8A3D", "8C2F", "8D2F", "8DD0"],
         "hwmon": { "name": "hp" },
         "mode": { "file": "pwm1_enable", "manual": 1, "auto": 2 },
         "fans": [

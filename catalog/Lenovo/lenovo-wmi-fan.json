@@ -3,5 +3,6 @@
         "hwmon": [
             "lenovo_wmi_other"
         ]
-    }
+    },
+    "needs": "1.3.0"
 }

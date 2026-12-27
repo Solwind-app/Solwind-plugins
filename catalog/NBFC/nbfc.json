@@ -4,5 +4,6 @@
             "nbfc"
         ]
     },
-    "tested": "HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config)"
+    "tested": "HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config)",
+    "needs": "1.3.0"
 }

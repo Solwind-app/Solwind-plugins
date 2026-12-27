@@ -1,0 +1,14 @@
+{
+    "solwind": 1,
+    "id": "HP/hp-wmi-rgb-zones",
+    "kind": "keyboard",
+    "version": "2.0.0",
+    "module": "hp-wmi (victus-control's module, or hp-omen-linux-module)",
+    "priority": 20,
+    "description": "HP four-zone keyboard color through the rgb_zones files of other hp-wmi modules, color only",
+    "keyboard": {
+        "backend": "hp-rgbzones",
+        "lights": "rgbZones",
+        "driver": "hp-wmi"
+    }
+}
