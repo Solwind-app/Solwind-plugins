@@ -1,0 +1,17 @@
+{
+    "fits": {
+        "drivers": [
+            {
+                "hwmon": "acer",
+                "files": [
+                    "pwm1_enable",
+                    "pwm1"
+                ]
+            }
+        ],
+        "vendors": [
+            "Acer"
+        ]
+    },
+    "needs": "1.3.0"
+}
