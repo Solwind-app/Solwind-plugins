@@ -97,8 +97,11 @@ The official kernel has none yet. Three modules do:
 | Plugin | Needs | Which keyboards |
 |---|---|---|
 | `HP/hp-wmi-keyboard` | hp-wmi-fan-and-backlight-control: `hp::kbd_backlight` | one zone, RGB (the module asks the firmware, no list of boards) |
-| `HP/hp-wmi-keyboard-zones` | the same, 0.0.3 or newer: `hp::kbd_zoned_backlight-*` or `hp::kbd_backlight_zone*` | four zones, one color on all |
+| `HP/hp-wmi-keyboard-zones` | the same, 0.0.3 or newer: `hp::kbd_zoned_backlight-*` or `hp::kbd_backlight_zone*` | four zones: one color, or one per zone where your Solwind offers it |
 | `HP/hp-wmi-rgb-zones` | the module [victus-control](https://github.com/Batuhan4/victus-control) installs, or [hp-omen-linux-module](https://github.com/pelrun/hp-omen-linux-module): `hp-wmi/rgb_zones` | four zones, color only |
+
+The four zones are `hp::kbd_zoned_backlight-{right,center,left,wasd}` in module 0.0.4 ([names](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/blob/0.0.4/hp-wmi.c#L652-L657), [lights](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/blob/0.0.4/hp-wmi.c#L2129-L2130))
+and `rgb_zones/zone00`–`03` in victus-control's ([folder](https://github.com/Batuhan4/hp-wmi-fan-and-backlight-control/blob/95a721a168416490af8f6e9a587e5e09c651900b/hp-wmi.c#L1590-L1592), [files](https://github.com/Batuhan4/hp-wmi-fan-and-backlight-control/blob/95a721a168416490af8f6e9a587e5e09c651900b/hp-wmi.c#L1752-L1753)). A color per zone works with either where your Solwind offers it. From the source, not tried on hardware.
 
 White keyboards and per-key RGB have no driver. Known: after sleep or a locked screen the module can say brightness 0 while
 the light is on ([issue 3](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/issues/3)); Solwind writes the brightness back after waking up.
