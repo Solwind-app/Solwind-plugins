@@ -1,0 +1,15 @@
+{
+    "solwind": 1,
+    "id": "Casper/excalibur-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "excalibur-wmi (out of the kernel's tree)",
+    "description": "Casper Excalibur RGB keyboard zones and corner lights (excalibur-wmi, out of the kernel's tree)",
+    "keyboard": {
+        "backend": "led-zoned",
+        "lights": "zoned",
+        "driver": "excalibur-wmi",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

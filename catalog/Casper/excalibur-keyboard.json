@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "excalibur::kbd_backlight-left", "driver": "excalibur-wmi" }
+        ]
+    },
+    "needs": "1.6.0"
+}

@@ -1,0 +1,18 @@
+{
+    "solwind": 1,
+    "id": "Clevo/tuxedo-io-fan",
+    "kind": "fan",
+    "version": "1.0.0",
+    "module": "tuxedo_io (tuxedo-drivers)",
+    "description": "Fans of Clevo-made laptops (Monster, TUXEDO and others) through TUXEDO's tuxedo_io driver; not tried on a real one",
+    "fan": {
+        "trust": "untested",
+        "interface": "clevo",
+        "fans": [
+            { "name": "CPU Fan", "pwm": "fan1" },
+            { "name": "GPU Fan", "pwm": "fan2" }
+        ],
+        "minPercent": 100,
+        "conflicts": ["nbfc"]
+    }
+}

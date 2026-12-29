@@ -1,0 +1,15 @@
+{
+    "solwind": 1,
+    "id": "Clevo/clevo-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "tuxedo-drivers",
+    "description": "One-zone RGB keyboard light of Clevo- and Uniwill-made laptops (Monster, TUXEDO and others) through tuxedo-drivers",
+    "keyboard": {
+        "backend": "led-rgb",
+        "lights": "single",
+        "driver": "tuxedo_keyboard",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "solwind": 1,
+    "id": "ASUS/asus-tuf-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "asus-wmi",
+    "description": "ASUS TUF one-zone RGB keyboard (asus-wmi): a static color and the brightness; never saved to the BIOS",
+    "keyboard": {
+        "backend": "asus-tuf",
+        "lights": "single",
+        "rgb": true,
+        "colorFormat": "asus-mode",
+        "atStart": "always"
+    }
+}

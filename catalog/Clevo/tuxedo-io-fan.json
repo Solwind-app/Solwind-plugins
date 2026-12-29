@@ -1,0 +1,11 @@
+{
+    "fits": {
+        "paths": [
+            "/sys/bus/acpi/devices/CLV0001:00"
+        ],
+        "drivers": [
+            { "path": "/sys/class/tuxedo_io/tuxedo_io" }
+        ]
+    },
+    "needs": "1.6.0"
+}

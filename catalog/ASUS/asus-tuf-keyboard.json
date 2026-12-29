@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "paths": [
+            "/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode"
+        ]
+    },
+    "needs": "1.6.0"
+}

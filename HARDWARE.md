@@ -9,11 +9,12 @@ Your board: `cat /sys/class/dmi/id/board_name`. What fits this laptop: `solwind 
 | Laptop | Fans | Keyboard light |
 |---|---|---|
 | HP Victus, OMEN | [`HP/hp-wmi-fan`](#hp-fans) on the boards below, else NBFC | [`HP/hp-wmi-keyboard`](#hp-keyboard-lights) and its two siblings |
-| ASUS ROG, TUF | [`ASUS/asus-fan-curve`](#asus-fans) | brightness: your desktop already does it. RGB: [OpenRGB](#openrgb) or asusctl |
+| ASUS ROG, TUF | [`ASUS/asus-fan-curve`](#asus-fans) | brightness: your desktop already does it. RGB: [`ASUS/asus-tuf-keyboard`](#asus-tuf-keyboard-color) on TUF, else [OpenRGB](#openrgb) or asusctl |
 | Lenovo Legion, LOQ | [`Lenovo/lenovo-wmi-fan`](#lenovo-fans) | RGB: [OpenRGB](#openrgb) |
 | Alienware, Dell G | [`Alienware/alienware-fan-boost`](#alienware-and-dell-g-fans) | RGB: [OpenRGB](#openrgb) |
 | MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi); RGB: [`MSI/msi-steelseries-keyboard`](#msi) on the Raider A18 HX, else [OpenRGB](#openrgb) |
-| Uniwill and Clevo bodies (TUXEDO, XMG and others) | | [`Uniwill/...`](#uniwill-and-tuxedo-keyboard-lights), [`TUXEDO/...`](#uniwill-and-tuxedo-keyboard-lights), else [OpenRGB](#openrgb) |
+| Monster (Turkey), and other Clevo and Uniwill bodies (TUXEDO, XMG and others) | [`Clevo/tuxedo-io-fan`](#clevo-fans), Clevo bodies only | [`Clevo/...`, `Uniwill/...`, `TUXEDO/...`](#clevo-uniwill-and-tuxedo-keyboard-lights), else [OpenRGB](#openrgb) |
+| Casper Excalibur | | [`Casper/excalibur-keyboard`](#casper-excalibur) |
 | Acer Nitro, Predator | [`Acer/acer-wmi-fan`](#acer-fans) on the models below, else NBFC | Nitro: [OpenRGB](#openrgb) |
 | Other Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
 
@@ -107,21 +108,51 @@ and `rgb_zones/zone00`–`03` in victus-control's ([folder](https://github.com/B
 White keyboards and per-key RGB have no driver. Known: after sleep or a locked screen the module can say brightness 0 while
 the light is on ([issue 3](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/issues/3)); Solwind writes the brightness back after waking up.
 
-## Uniwill and TUXEDO keyboard lights
+## Clevo fans
 
-All four plugins are from the source only, not tried on hardware.
+`Clevo/tuxedo-io-fan` (Solwind 1.6.0) drives the fans through [`/dev/tuxedo_io`](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_io/tuxedo_io.c#L808-L848) of tuxedo-drivers, which [loads only on some laptops](#clevo-uniwill-and-tuxedo-keyboard-lights). **Not tried on a real laptop**: it only reads until you run `solwind helper test`. How Solwind handles it: [HELPER.md](https://github.com/Solwind-app/Solwind/blob/main/docs/HELPER.md#a-clevos-fans).
+
+- It reads each fan's speed in percent and its temperature. There is no RPM, so Solwind can't see a fan that stands still, and `solwind plugin measure` doesn't work.
+- `minPercent` is 100: for now it is automatic or full speed.
+- Below 25 % is never written: the driver [turns less than 12.5 % into 0 and up to 25 % into 25 %](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_io/tuxedo_io.c#L363-L375).
+- That `fan1` is the CPU's and `fan2` the GPU's **isn't verified**. In the [Monster report](https://github.com/Solwind-app/Solwind/issues/2) the first channel read 91 °C and the second 59 °C during a build: it fits, but it isn't proof.
+- If you load the driver after `solwind-helper` started, restart it: `sudo systemctl restart solwind-helper`.
+- Don't run TUXEDO Control Center next to it: it writes the same fans, and Solwind doesn't notice.
+
+## Clevo, Uniwill and TUXEDO keyboard lights
+
+The plugins are written from the drivers' source; none was tried on hardware, except what the Clevo row says.
+
+**Monster** (Turkey): the Abra A5 V16.7 is a Clevo NH58HHQ body. Its owner [reported](https://github.com/Solwind-app/Solwind/issues/2) color and brightness working with tuxedo-drivers and a plugin of their own; the file here wasn't tried. Which bodies other Monster models have isn't known.
 
 | Plugin | Needs | Which keyboards |
 |---|---|---|
+| `Clevo/clevo-keyboard` | [tuxedo-drivers](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L301), Solwind 1.6.0 | one zone RGB: Clevo, and [Uniwill](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L225-L232) |
+| `Clevo/clevo-keyboard-zones` | the same | [three zone Clevo](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L428-L447): a color per zone |
 | `Uniwill/uniwill-rgb-keyboard` | the kernel's [`uniwill-acpi`](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c), Linux 7.3 or newer | one zone, RGB |
 | `Uniwill/uniwill-white-keyboard` | the same | white |
 | `TUXEDO/tuxedo-nb04-keyboard` | [tuxedo-drivers](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L143), Linux 7.2 or newer | one zone, RGB |
 | `TUXEDO/tuxedo-white-keyboard` | tuxedo-drivers: `white:kbd_backlight` of [Clevo](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L204), [Uniwill](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L193) and [NB05](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb05/tuxedo_nb05_kbd_backlight.c#L76) bodies | white |
 
 - `uniwill-acpi` takes the models in [its DMI list](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L3075), mostly TUXEDO. The light is `uniwill:multicolor:kbd_backlight` in [7.3](https://github.com/torvalds/linux/blob/v7.3/drivers/platform/x86/uniwill/uniwill-acpi.c#L1763) and `uniwill:rgb:kbd_backlight` in [7.4](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L1822); the plugin takes both. Each color channel goes to [50](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L355). The driver puts the light back [after sleep](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L2617).
-- tuxedo-drivers loads only on [TUXEDO's own DMI names or some CPUs](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L222-L229).
+- tuxedo-drivers loads on [TUXEDO's own DMI names, or on the CPUs in its list](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L36-L195): Intel up to [Alder Lake](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L148-L149) (Tiger Lake [included](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L145-L146); no Raptor Lake or newer) and AMD up to the [Ryzen 5000 models](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L193). On other laptops it [doesn't load](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_keyboard.c#L202), and neither the light nor anything else of it shows up.
+- A Uniwill body before Linux 7.2: the driver [tells the colors' top value only from 7.2](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L203-L205) and its brightness top is [4](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L56), so Solwind would write colors up to 4, which the driver [turns into 0](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L109-L111). Use Linux 7.2 or newer there.
+- The driver [sets the color to its default at load](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L409) and puts the light back [after sleep](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_keyboard.h#L1047-L1052); Solwind writes your color again at start, when the light is on.
 - NB04 before Linux 7.2: the driver [sends the color as it is](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L52) and [tells the top value only from 7.2](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L69), so colors come out very dim.
-- **No plugin for the RGB light of `tuxedo_keyboard`** (Clevo, and Uniwill with tuxedo-drivers). On three-zone Clevo keyboards it [registers three lights of one name](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L301) (the kernel [adds `_1`, `_2`](https://github.com/torvalds/linux/blob/v7.4/drivers/leds/led-class.c#L455-L467)), and Solwind would color only one. The same goes for the [four-zone](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L661) and [per-key](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L508) keyboards of its ITE drivers.
+- Three zone Clevo registers [three lights of one name](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L301) (the kernel [adds `_1`, `_2`](https://github.com/torvalds/linux/blob/v7.4/drivers/leds/led-class.c#L455-L467)); Solwind 1.5.0 would color only one, so both Clevo plugins need 1.6.0.
+- **No plugin** for the [four-zone](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L661) and [per-key](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L508) keyboards of the ITE drivers: they use the same name for every light.
+
+## ASUS TUF keyboard color
+
+`ASUS/asus-tuf-keyboard` (Solwind 1.6.0) writes the kernel's [`kbd_rgb_mode`](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/asus-wmi.c#L1065-L1117) of `asus::kbd_backlight`: a static color, applied and never saved to the BIOS. The color can't be read back, so it is written at every start. From the source, not tried on hardware.
+
+On some newer TUF models the write is accepted and the light doesn't change: it is another device ([asusctl#284](https://github.com/OpenGamingCollective/asusctl/issues/284), [#470](https://github.com/OpenGamingCollective/asusctl/issues/470)).
+
+## Casper Excalibur
+
+`Casper/excalibur-keyboard` (Solwind 1.6.0) needs the [excalibur-wmi](https://github.com/thekayrasari/excalibur/blob/12dc0240502065ee26aef4b7048b58362a1dd699/excalibur.c#L218-L221) module, which isn't in the kernel: left, middle, right and the corner lights, a color each. From the source, not tried on hardware. By its source the driver doesn't write the light at load ([brightness reads 0](https://github.com/thekayrasari/excalibur/blob/12dc0240502065ee26aef4b7048b58362a1dd699/excalibur.c#L1078)) and has [no handler for sleep](https://github.com/thekayrasari/excalibur/blob/12dc0240502065ee26aef4b7048b58362a1dd699/excalibur.c#L1141-L1146).
+
+If you allowed keyboard writing before Solwind 1.6.0, run `solwind kbd allow` once more: the rule now takes these light names too.
 
 ## ASUS fans
 
@@ -276,6 +307,14 @@ Not there: HP OMEN (only on Windows) and Acer Predator. Your keyboard's id: `lsu
 - Lenovo, Dell and Gigabyte keyboard colors: no kernel light for them here; see [OpenRGB](#openrgb).
 
 ## Yours works, or doesn't?
+
+In the file `solwind report` makes, under "What solwindd found (raw)", one light is one `led|` line. Three zones under one name (tuxedo-drivers' Clevo) look like this:
+
+```
+led|rgb:kbd_backlight|tuxedo_keyboard|/sys/class/leds/rgb:kbd_backlight      <- one zone keyboard: only this line
+led|rgb:kbd_backlight_1|tuxedo_keyboard|/sys/class/leds/rgb:kbd_backlight_1  <- three zones: these two as well
+led|rgb:kbd_backlight_2|tuxedo_keyboard|/sys/class/leds/rgb:kbd_backlight_2
+```
 
 Tell me with a [hardware report](https://github.com/Solwind-app/Solwind/issues/new?template=hardware-report.yml): the board, the
 kernel or module version, and the fan speeds (RPM) at two settings. That is how a plugin gets from "untested" to tested, and a

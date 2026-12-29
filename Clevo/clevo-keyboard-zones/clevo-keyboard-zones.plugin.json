@@ -1,0 +1,15 @@
+{
+    "solwind": 1,
+    "id": "Clevo/clevo-keyboard-zones",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "tuxedo-drivers",
+    "description": "Three-zone RGB keyboard light of Clevo-made laptops through tuxedo-drivers: a color per zone",
+    "keyboard": {
+        "backend": "led-zoned",
+        "lights": "zoned",
+        "driver": "tuxedo_keyboard",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "rgb:kbd_backlight", "driver": "tuxedo_keyboard" }
+        ]
+    },
+    "needs": "1.6.0"
+}

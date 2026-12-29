@@ -20,6 +20,7 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `Alienware/alienware-fan-boost` | Alienware / Dell G fans: a boost on top of the firmware's own speed (`alienware-wmi`, Linux 6.16 or newer) | no |
 | `Acer/acer-wmi-fan` | Acer Nitro and Predator fans through the kernel's `acer-wmi` (Linux 6.19 or newer), on [the models it lists](HARDWARE.md#acer-fans): automatic or full speed for now | no |
 | `MSI/msi-fan` | MSI max fan (`cooler_boost`): full speed or automatic, no speeds in between and no safety limit of Solwind's. Needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's | no |
+| `Clevo/tuxedo-io-fan` | Fans of Clevo-made laptops (Monster, TUXEDO and others) through [tuxedo-drivers](HARDWARE.md#clevo-fans)' `tuxedo_io`: automatic or full speed for now (Solwind 1.6.0) | no |
 | `NBFC/nbfc` | Fans through [NBFC-Linux](https://github.com/nbfc-linux/nbfc-linux) (needs NBFC with a config for your laptop) | HP Victus 16-r0xxx; Acer Aspire E5-573G (its E5-575G config) |
 | `HP/hp-wmi-keyboard` | HP single-zone RGB keyboard light (`hp::kbd_backlight`, needs the [hp-wmi-fan-and-backlight-control](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) module), with effects | HP Victus 16-r0xxx (8BBD), module 0.0.4 |
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (same module, 0.0.3 or newer) | no |
@@ -27,7 +28,11 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's) | no |
 | `MSI/msi-steelseries-keyboard` | RGB keyboard of the MSI Raider A18 HX (`hid-steelseries`, Linux 7.3 or newer) | no |
 | `Uniwill/uniwill-rgb-keyboard`, `Uniwill/uniwill-white-keyboard` | Keyboard light of Uniwill bodies (`uniwill-acpi`, Linux 7.3 or newer) | no |
-| `TUXEDO/tuxedo-nb04-keyboard`, `TUXEDO/tuxedo-white-keyboard` | Keyboard light through [tuxedo-drivers](HARDWARE.md#uniwill-and-tuxedo-keyboard-lights) | no |
+| `TUXEDO/tuxedo-nb04-keyboard`, `TUXEDO/tuxedo-white-keyboard` | Keyboard light through [tuxedo-drivers](HARDWARE.md#clevo-uniwill-and-tuxedo-keyboard-lights) | no |
+| `Clevo/clevo-keyboard` | One zone RGB keyboard of Clevo and Uniwill bodies through [tuxedo-drivers](HARDWARE.md#clevo-uniwill-and-tuxedo-keyboard-lights) (Solwind 1.6.0) | no; a Monster Abra A5 V16.7's owner had color and brightness working with a plugin of their own |
+| `Clevo/clevo-keyboard-zones` | Three zone RGB keyboard of Clevo bodies through tuxedo-drivers, a color per zone (Solwind 1.6.0) | no |
+| `ASUS/asus-tuf-keyboard` | ASUS TUF one zone RGB keyboard (`kbd_rgb_mode`), static color (Solwind 1.6.0) | no |
+| `Casper/excalibur-keyboard` | Casper Excalibur keyboard zones and corner lights ([excalibur-wmi](https://github.com/thekayrasari/excalibur), Solwind 1.6.0) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, through [OpenRGB](https://openrgb.org): one color and brightness. Start OpenRGB's server yourself; Solwind never does | no (tested against a fake server only) |
 
 A fan plugin with "Tested: no" only reads the fans until you try it: `solwind helper install <name>`, then `solwind helper test <name>`.
