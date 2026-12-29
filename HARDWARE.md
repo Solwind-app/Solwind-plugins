@@ -13,7 +13,8 @@ Your board: `cat /sys/class/dmi/id/board_name`. What fits this laptop: `solwind 
 | Lenovo Legion, LOQ | [`Lenovo/lenovo-wmi-fan`](#lenovo-fans) | RGB: [OpenRGB](#openrgb) |
 | Alienware, Dell G | [`Alienware/alienware-fan-boost`](#alienware-and-dell-g-fans) | RGB: [OpenRGB](#openrgb) |
 | MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi); RGB: [`MSI/msi-steelseries-keyboard`](#msi) on the Raider A18 HX, else [OpenRGB](#openrgb) |
-| Monster (Turkey), and other Clevo and Uniwill bodies (TUXEDO, XMG and others) | [`Clevo/tuxedo-io-fan`](#clevo-fans), Clevo bodies only | [`Clevo/...`, `Uniwill/...`, `TUXEDO/...`](#clevo-uniwill-and-tuxedo-keyboard-lights), else [OpenRGB](#openrgb) |
+| Monster (Turkey) | [which body yours is](#monster) | [which body yours is](#monster) |
+| Other Clevo and Uniwill bodies (TUXEDO, XMG and others) | [`Clevo/tuxedo-io-fan`](#clevo-fans), Clevo bodies only | [`Clevo/...`, `Uniwill/...`, `TUXEDO/...`](#clevo-uniwill-and-tuxedo-keyboard-lights), else [OpenRGB](#openrgb) |
 | Casper Excalibur | | [`Casper/excalibur-keyboard`](#casper-excalibur) |
 | Acer Nitro, Predator | [`Acer/acer-wmi-fan`](#acer-fans) on the models below, else NBFC | Nitro: [OpenRGB](#openrgb) |
 | Other Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
@@ -108,6 +109,40 @@ and `rgb_zones/zone00`–`03` in victus-control's ([folder](https://github.com/B
 White keyboards and per-key RGB have no driver. Known: after sleep or a locked screen the module can say brightness 0 while
 the light is on ([issue 3](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/issues/3)); Solwind writes the brightness back after waking up.
 
+## Monster
+
+A Monster series name doesn't say which body is inside. The body column below is inferred from the PCI subsystem vendor in each
+report: `1558` is Clevo, `1d05` is AIstone, read here as Tongfang/Uniwill. "Loads" means tuxedo-drivers accepts the processor.
+
+| Model | Processor | Body | tuxedo-drivers loads | Source |
+|---|---|---|---|---|
+| Abra A5 V16.7 | i5-11400H | Clevo NH58HHQ | yes | [report](https://linux-hardware.org/?probe=4bfc62fa70), [issue 2](https://github.com/Solwind-app/Solwind/issues/2) |
+| Abra A5 V21.5 | i5-12450H | Clevo | yes | [report](https://linux-hardware.org/?probe=7c3236e32f) |
+| Abra A5 V20.2 | i5-13500H | Uniwill | no | [report](https://linux-hardware.org/?probe=7c8b0185ad) |
+| Tulpar T5 V23.2 | i7-12650H | Clevo | yes | [report](https://linux-hardware.org/?probe=9a4e30b1f6) |
+| Tulpar T7 V20.8 | i7-12700H | Uniwill | yes | [report](https://linux-hardware.org/?probe=e7cc7b7cff) |
+| Tulpar T7 V26.1 | i7-13700H | Clevo | no | [report](https://linux-hardware.org/?probe=d60fb33b4d) |
+| Huma H4 V6.1 | Ultra 7 155H | Uniwill | no | [report](https://linux-hardware.org/?probe=7aac66c850) |
+| Tulpar T6 V2.1 | Ultra 7 155H | Clevo NL5xLU | no | [notes](https://github.com/HawkOsm/clevo-linux-fixes/blob/d13091777db672fc2336375a33706c9f3c9086db/docs/reference/tulpar-t6-v21-hardware.md) |
+| Tulpar T7 V25.1 | | MSI-based, SteelSeries `1038:113a`; the light stays off on Linux | | [report](https://github.com/linuxhw/hw-probe/issues/209) |
+
+What to expect (nothing tried except the V16.7 keyboard, where the owner had color and brightness working with a plugin of their own):
+
+- **Clevo and the driver loads**: [`Clevo/clevo-keyboard`](Clevo/clevo-keyboard) or [`-zones`](Clevo/clevo-keyboard-zones), and [`Clevo/tuxedo-io-fan`](#clevo-fans).
+- **Uniwill and the driver loads**: the keyboard is still [`Clevo/clevo-keyboard`](Clevo/clevo-keyboard) (`tuxedo_keyboard` registers the same
+  name); no fan control. Not the `Uniwill/*` plugins: Monster isn't in [`uniwill-acpi`'s list](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L3075).
+- **Newer processor**: TUXEDO's driver deliberately doesn't load ("[Going forward we only run the drivers on in house tested
+  devices](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L202)").
+  There is nothing Solwind can use there today.
+
+To see your own body, look for `0x1558` (Clevo) or `0x1d05` (Uniwill) in this list (it only reads; from Solwind 1.6.0 `solwind report` says it too):
+
+```sh
+cat /sys/bus/pci/devices/*/subsystem_vendor | sort | uniq -c
+```
+
+Then [send a hardware report](https://github.com/Solwind-app/Solwind/issues/new?template=hardware-report.yml): that is how this table fills.
+
 ## Clevo fans
 
 `Clevo/tuxedo-io-fan` (Solwind 1.6.0) drives the fans through [`/dev/tuxedo_io`](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_io/tuxedo_io.c#L808-L848) of tuxedo-drivers, which [loads only on some laptops](#clevo-uniwill-and-tuxedo-keyboard-lights). **Not tried on a real laptop**: it only reads until you run `solwind helper test`. How Solwind handles it: [HELPER.md](https://github.com/Solwind-app/Solwind/blob/main/docs/HELPER.md#a-clevos-fans).
@@ -122,8 +157,6 @@ the light is on ([issue 3](https://github.com/TUXOV/hp-wmi-fan-and-backlight-con
 ## Clevo, Uniwill and TUXEDO keyboard lights
 
 The plugins are written from the drivers' source; none was tried on hardware, except what the Clevo row says.
-
-**Monster** (Turkey): the Abra A5 V16.7 is a Clevo NH58HHQ body. Its owner [reported](https://github.com/Solwind-app/Solwind/issues/2) color and brightness working with tuxedo-drivers and a plugin of their own; the file here wasn't tried. Which bodies other Monster models have isn't known.
 
 | Plugin | Needs | Which keyboards |
 |---|---|---|
