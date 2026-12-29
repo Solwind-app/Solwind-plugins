@@ -25,6 +25,9 @@ A plugin is one JSON file that says which files a driver has, or which fan servi
 | `HP/hp-wmi-keyboard-zones` | HP four-zone RGB keyboards (same module, 0.0.3 or newer) | no |
 | `HP/hp-wmi-rgb-zones` | HP four-zone keyboards with the module of [victus-control](https://github.com/Batuhan4/victus-control) or [hp-omen-linux-module](https://github.com/pelrun/hp-omen-linux-module) (`rgb_zones`) | no |
 | `MSI/msi-ec-keyboard` | MSI single-color keyboards, brightness only (needs the [msi-ec](https://github.com/MControlSuite/msi-ec) module, not the official kernel's) | no |
+| `MSI/msi-steelseries-keyboard` | RGB keyboard of the MSI Raider A18 HX (`hid-steelseries`, Linux 7.3 or newer) | no |
+| `Uniwill/uniwill-rgb-keyboard`, `Uniwill/uniwill-white-keyboard` | Keyboard light of Uniwill bodies (`uniwill-acpi`, Linux 7.3 or newer) | no |
+| `TUXEDO/tuxedo-nb04-keyboard`, `TUXEDO/tuxedo-white-keyboard` | Keyboard light through [tuxedo-drivers](HARDWARE.md#uniwill-and-tuxedo-keyboard-lights) | no |
 | `OpenRGB/openrgb` | RGB keyboards the kernel doesn't expose, through [OpenRGB](https://openrgb.org): one color and brightness. Start OpenRGB's server yourself; Solwind never does | no (tested against a fake server only) |
 
 A fan plugin with "Tested: no" only reads the fans until you try it: `solwind helper install <name>`, then `solwind helper test <name>`.

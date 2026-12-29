@@ -1,0 +1,7 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "rgb:kbd_backlight", "driver": "tuxedo_nb04_kbd_backlight" }
+        ]
+    }
+}

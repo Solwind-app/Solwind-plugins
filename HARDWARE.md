@@ -12,7 +12,8 @@ Your board: `cat /sys/class/dmi/id/board_name`. What fits this laptop: `solwind 
 | ASUS ROG, TUF | [`ASUS/asus-fan-curve`](#asus-fans) | brightness: your desktop already does it. RGB: [OpenRGB](#openrgb) or asusctl |
 | Lenovo Legion, LOQ | [`Lenovo/lenovo-wmi-fan`](#lenovo-fans) | RGB: [OpenRGB](#openrgb) |
 | Alienware, Dell G | [`Alienware/alienware-fan-boost`](#alienware-and-dell-g-fans) | RGB: [OpenRGB](#openrgb) |
-| MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi), RGB: [OpenRGB](#openrgb) |
+| MSI | [`MSI/msi-fan`](#msi) (max fan only) | [`MSI/msi-ec-keyboard`](#msi); RGB: [`MSI/msi-steelseries-keyboard`](#msi) on the Raider A18 HX, else [OpenRGB](#openrgb) |
+| Uniwill and Clevo bodies (TUXEDO, XMG and others) | | [`Uniwill/...`](#uniwill-and-tuxedo-keyboard-lights), [`TUXEDO/...`](#uniwill-and-tuxedo-keyboard-lights), else [OpenRGB](#openrgb) |
 | Acer Nitro, Predator | [`Acer/acer-wmi-fan`](#acer-fans) on the models below, else NBFC | Nitro: [OpenRGB](#openrgb) |
 | Other Acer, older ASUS, HP, Lenovo and others | [`NBFC/nbfc`](#nbfc) with a config for the model | |
 
@@ -106,6 +107,22 @@ and `rgb_zones/zone00`–`03` in victus-control's ([folder](https://github.com/B
 White keyboards and per-key RGB have no driver. Known: after sleep or a locked screen the module can say brightness 0 while
 the light is on ([issue 3](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control/issues/3)); Solwind writes the brightness back after waking up.
 
+## Uniwill and TUXEDO keyboard lights
+
+All four plugins are from the source only, not tried on hardware.
+
+| Plugin | Needs | Which keyboards |
+|---|---|---|
+| `Uniwill/uniwill-rgb-keyboard` | the kernel's [`uniwill-acpi`](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c), Linux 7.3 or newer | one zone, RGB |
+| `Uniwill/uniwill-white-keyboard` | the same | white |
+| `TUXEDO/tuxedo-nb04-keyboard` | [tuxedo-drivers](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L143), Linux 7.2 or newer | one zone, RGB |
+| `TUXEDO/tuxedo-white-keyboard` | tuxedo-drivers: `white:kbd_backlight` of [Clevo](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L204), [Uniwill](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/uniwill_leds.h#L193) and [NB05](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb05/tuxedo_nb05_kbd_backlight.c#L76) bodies | white |
+
+- `uniwill-acpi` takes the models in [its DMI list](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L3075), mostly TUXEDO. The light is `uniwill:multicolor:kbd_backlight` in [7.3](https://github.com/torvalds/linux/blob/v7.3/drivers/platform/x86/uniwill/uniwill-acpi.c#L1763) and `uniwill:rgb:kbd_backlight` in [7.4](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L1822); the plugin takes both. Each color channel goes to [50](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L355). The driver puts the light back [after sleep](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L2617).
+- tuxedo-drivers loads only on [TUXEDO's own DMI names or some CPUs](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_compatibility_check/tuxedo_compatibility_check.c#L222-L229).
+- NB04 before Linux 7.2: the driver [sends the color as it is](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L52) and [tells the top value only from 7.2](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_nb04/tuxedo_nb04_kbd_backlight.c#L69), so colors come out very dim.
+- **No plugin for the RGB light of `tuxedo_keyboard`** (Clevo, and Uniwill with tuxedo-drivers). On three-zone Clevo keyboards it [registers three lights of one name](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/clevo_leds.h#L301) (the kernel [adds `_1`, `_2`](https://github.com/torvalds/linux/blob/v7.4/drivers/leds/led-class.c#L455-L467)), and Solwind would color only one. The same goes for the [four-zone](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L661) and [per-key](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/ite_8291/ite_8291.c#L508) keyboards of its ITE drivers.
+
 ## ASUS fans
 
 `ASUS/asus-fan-curve` needs the kernel's `asus_custom_fan_curve` (asus-wmi). There is no list of boards: the driver asks the
@@ -163,13 +180,14 @@ Alienware 16 Area-51, 16X Aurora, 18 Area-51, 16 Aurora, Area-51m, m15, m16 R1, 
 
 ## MSI
 
-Both plugins need the module [msi-ec](https://github.com/MControlSuite/msi-ec), built by yourself or from DKMS. The msi-ec in
+`MSI/msi-fan` and `MSI/msi-ec-keyboard` need the module [msi-ec](https://github.com/MControlSuite/msi-ec), built by yourself or from DKMS. The msi-ec in
 the official kernel only knows the battery limits, and its `msi_wmi_platform` only reads fan speeds.
 
 - `MSI/msi-fan` uses `cooler_boost`: only max fan works. There are no speeds in between, and Solwind's safety limit doesn't act on fans that are on automatic. Fan curves for MSI are [a patch](https://patchwork.kernel.org/project/platform-driver-x86/cover/20250511204427.327558-1-lkml@antheas.dev/) that no official kernel has, and on laptops it doesn't bring the factory curve back.
 - `MSI/msi-ec-keyboard` is the brightness of single-color keyboards, 0 to 3. On some RGB models the light is there and does nothing ([677](https://github.com/MControlSuite/msi-ec/issues/677)).
+- `MSI/msi-steelseries-keyboard` is the RGB light of the kernel's `hid-steelseries` (7.3 or newer), only on the [Raider A18 HX A9WJG and A7VHG](https://github.com/torvalds/linux/blob/v7.4/drivers/hid/hid-steelseries.c#L351-L367). From the source, not tried on hardware. By its source the driver [registers the light](https://github.com/torvalds/linux/blob/v7.4/drivers/hid/hid-steelseries.c#L532-L560) without writing it and has [no resume handler](https://github.com/torvalds/linux/blob/v7.4/drivers/hid/hid-steelseries.c#L680-L687): after start it reads brightness 0 until something sets it, and after sleep nothing in the driver puts the color back. On these two it goes before [OpenRGB](#openrgb), which is asked only without a kernel light.
 
-The module goes by the firmware's name (182 of them). All have `cooler_boost`; 106 have the keyboard light:
+The msi-ec module goes by the firmware's name (182 of them). All have `cooler_boost`; 106 have the keyboard light:
 
 <details><summary>Both plugins</summary>
 
@@ -248,6 +266,14 @@ OpenRGB's README warns that hardware has been damaged before. Laptops OpenRGB 1.
 | Razer Blade | 1532:020F to 029D (35 models) |
 
 Not there: HP OMEN (only on Windows) and Acer Predator. Your keyboard's id: `lsusb`. Known: newer MSI keyboards are missing ([5594](https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/5594), [6121](https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/6121)); whether a color survives sleep depends on the keyboard.
+
+## Not done
+
+- Uniwill fan speeds: `uniwill-acpi` only [reads the fans](https://github.com/torvalds/linux/blob/v7.4/drivers/platform/x86/uniwill/uniwill-acpi.c#L1329). tuxedo-drivers sets them through an ioctl, not through files, and [turns a fan off below a threshold](https://gitlab.com/tuxedocomputers/development/packages/tuxedo-drivers/-/blob/be20bb8a180ce265f0bf189e9f6e1046bdf908fb/src/tuxedo_io/tuxedo_io.c#L370-L375).
+- MSI speeds between: msi-ec's modes are [auto, silent (fan off), basic and advanced](https://github.com/MControlSuite/msi-ec/blob/92102fc149707bc918cd9935eb80aca65c8310d6/README.md#L214-L222), with no file for the speed.
+- Razer fans: only through [reverse-engineered HID commands](https://github.com/Razer-Linux/razer-laptop-control-no-dkms/blob/813c93788cd1c9316ec23304b248ac6feae2c150/razer_control_gui/src/daemon/device.rs#L819-L838), not through driver files.
+- Casper fans: the driver [can't set a speed](https://github.com/thekayrasari/excalibur/blob/12dc0240502065ee26aef4b7048b58362a1dd699/README.md#L440).
+- Lenovo, Dell and Gigabyte keyboard colors: no kernel light for them here; see [OpenRGB](#openrgb).
 
 ## Yours works, or doesn't?
 

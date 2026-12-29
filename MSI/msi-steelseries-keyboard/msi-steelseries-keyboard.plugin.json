@@ -1,0 +1,16 @@
+{
+    "solwind": 1,
+    "id": "MSI/msi-steelseries-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "hid-steelseries (Linux 7.3 or newer)",
+    "description": "RGB keyboard light of the MSI Raider A18 HX through the kernel's hid-steelseries",
+    "keyboard": {
+        "backend": "led-rgb",
+        "lights": "named",
+        "name": "steelseries::kbd_backlight",
+        "driver": "steelseries",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

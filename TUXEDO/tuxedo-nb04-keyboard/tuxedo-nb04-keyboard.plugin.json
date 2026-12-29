@@ -1,0 +1,16 @@
+{
+    "solwind": 1,
+    "id": "TUXEDO/tuxedo-nb04-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "tuxedo_nb04_kbd_backlight (tuxedo-drivers, Linux 7.2 or newer)",
+    "description": "TUXEDO one-zone RGB keyboard light of the tuxedo_nb04_kbd_backlight driver",
+    "keyboard": {
+        "backend": "led-rgb",
+        "lights": "named",
+        "name": "rgb:kbd_backlight",
+        "driver": "tuxedo_nb04_kbd_backlight",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

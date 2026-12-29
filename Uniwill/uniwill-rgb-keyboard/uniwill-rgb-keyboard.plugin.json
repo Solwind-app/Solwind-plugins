@@ -1,0 +1,15 @@
+{
+    "solwind": 1,
+    "id": "Uniwill/uniwill-rgb-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "uniwill-acpi (Linux 7.3 or newer)",
+    "description": "RGB keyboard light of Uniwill laptops (TUXEDO, XMG and others) through uniwill-acpi",
+    "keyboard": {
+        "backend": "led-rgb",
+        "lights": "single",
+        "driver": "uniwill",
+        "rgb": true,
+        "atStart": "whenStaticAndOn"
+    }
+}

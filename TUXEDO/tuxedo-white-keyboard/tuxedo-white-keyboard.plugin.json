@@ -1,0 +1,13 @@
+{
+    "solwind": 1,
+    "id": "TUXEDO/tuxedo-white-keyboard",
+    "kind": "keyboard",
+    "version": "1.0.0",
+    "module": "tuxedo-drivers",
+    "description": "White keyboard light of TUXEDO and Clevo laptops through tuxedo-drivers, brightness only",
+    "keyboard": {
+        "backend": "led-mono",
+        "lights": "named",
+        "name": "white:kbd_backlight"
+    }
+}

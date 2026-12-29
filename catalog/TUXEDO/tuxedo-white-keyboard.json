@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "white:kbd_backlight", "driver": "tuxedo_keyboard" },
+            { "name": "white:kbd_backlight", "driver": "tuxedo_nb05_kbd_backlight" }
+        ]
+    }
+}

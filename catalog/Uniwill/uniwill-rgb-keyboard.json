@@ -1,0 +1,8 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "uniwill:rgb:kbd_backlight", "driver": "uniwill" },
+            { "name": "uniwill:multicolor:kbd_backlight", "driver": "uniwill" }
+        ]
+    }
+}

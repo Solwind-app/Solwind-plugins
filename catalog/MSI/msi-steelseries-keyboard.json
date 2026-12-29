@@ -1,0 +1,7 @@
+{
+    "fits": {
+        "leds": [
+            { "name": "steelseries::kbd_backlight", "driver": "steelseries" }
+        ]
+    }
+}
